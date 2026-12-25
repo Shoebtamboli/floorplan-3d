@@ -1,0 +1,117 @@
+---
+name: floorplan-3d
+description: Turn the floor plan of a flat (2, 3 or 4 BHK, any apartment on one level) into an interactive 3D walkthrough in the browser, a single HTML file you can walk through room by room, with a designer interior, working light switches, doors, wardrobes and TVs, a clock with the real sun for the flat's city and direction, and a view from above. Use when someone gives a floor plan (picture, PDF, brochure page or room sizes) and wants to walk inside it, see it furnished in 3D, try the lights, or says "make a 3D walkthrough of my flat", "3D floor plan", "2BHK in 3D". Not for films (use blueprint or blender-short-film) and not for houses with stairs or sloped ceilings.
+---
+
+# floorplan-3d
+
+A floor plan goes in, one `flat.html` comes out. Blender builds the flat from `plan.json`, furnishes it by rule, and
+calculates the light of every switch separately; the page adds them up live, so any mix of switches is right.
+
+`SKILL` below is the folder this file is in; set it once per command (`SKILL=/path/to/floorplan-3d`). Work in a new project folder of the owner's, called `FLAT`; never write into `SKILL`.
+Everything runs on this computer. A floor plan is private: upload nothing, and do not put the building's name or
+address into `plan.json` (the city is enough).
+
+Before the first run: `bash $SKILL/setup.sh`. It prints what is missing. Ask before any download; after a yes,
+`bash $SKILL/setup.sh --install` fetches everything except Blender, Node and Chrome.
+
+## 1. Read the plan into plan.json
+
+Copy `examples/2bhk/plan.json` as a start. Look at the plan at full size; crop and enlarge until every printed number
+is readable. Then write, in metres, x to the right and y down the page:
+
+| Field | Meaning |
+|---|---|
+| `rooms.<name>` | `type`, `rects` ([x0,y0,x1,y1] inner faces, one or more), optional `printed` ([width, depth] as printed, which the checker compares), optional `floor` |
+| `type` | living, dining, kitchen, bedroom, master, study, pooja, toilet, passage, lobby, utility, balcony, store |
+| `openings[]` | `kind` door, open, slider (glass door), window or vent; `name`; `rect` through the wall from face to face. Optional `sill`, `head`, `hinge` ("low"/"high"), `into` (room the door opens into), `park: "one"` |
+| `rails[]` | the open edges of balconies and utilities, as rects in the wall line |
+| `faces` | `{"room","side","bearing"}`: the side (N E S W on the page) one balcony or window looks to, and its compass bearing. Leave `bearing` out when unknown |
+| `place` | name, lat, lon, tz, zone of the city |
+
+- Walls are 0.15 m unless the drawing shows otherwise. Rooms with no wall between them must touch exactly.
+- A combined living and dining hall is two rooms that touch. An L-shaped room is one room with two rects.
+- The front door must be called `Entrance`. Doors and windows get the name of the room they serve.
+- Feet and inches: 10'6" is 10.5 ft, times 0.3048.
+- No printed sizes? Say so, estimate from door widths (0.75 to 0.9 m) and tiles, and call every size an estimate.
+
+```bash
+FLAT=<folder> ~/.blueprint/venv/bin/python $SKILL/engine/plan.py
+```
+
+Fix every `WRONG:` line. Then **show `plan_check.png` to the owner next to their plan and wait for a yes.** Ask the
+direction in the same message when the plan has no north arrow: never guess it, the sun depends on it. A size
+misread here spoils everything after it, and the light takes the longest to redo.
+
+## 2. Furnish and look
+
+```bash
+FLAT=<folder> blender -b --factory-startup --python-exit-code 1 -P $SKILL/engine/export.py -- --nobake 1
+FLAT=<folder> node $SKILL/web/reach.mjs
+FLAT=<folder> blender -b --factory-startup --python-exit-code 1 -P $SKILL/engine/build.py -- all --state on --res 800x450 --samples 10
+~/.blueprint/venv/bin/python $SKILL/engine/sheet.py <folder>/stills/sheet.png 3 640 <folder>/stills/*_on.png
+```
+
+Read the first command's `NOTE`, `CUT OFF`, `UNREACHABLE` and `NO WALL FOR A SWITCH` lines; none may be left. Then look
+at the sheet, room by room: can you walk past the bed, is a cupboard in front of a window, does a picture hang behind a
+door, is the counter whole, is anything floating or inside something else? The rules give a sound layout, not a finished
+design. To change a room, write `interior.py` in the project folder:
+
+```python
+for n in ROOMS:
+    if n != "Living": furnish(n)          # the rules, room by room
+sofa2((0, 3.2), "E", 2.10, .92, "cream", [(-.7, .46, "olive", .1)])      # at a wall point, facing plan east
+```
+
+Pieces are in `engine/pieces.py`, room rules and their helpers (`slot`, `hold`, `panel`, `drapes`) in `engine/furnish.py`.
+Positions are plan metres minus `origin` (by default
+the top left inner corner). Set `FOCUS[room]=(x,y)` for what you look at on landing and `SPOTS[room]=(points, watts)`
+for ceiling spots. Colours are the `M.update(...)` block in `pieces.py`, with the same names in `LOOK` in
+`web/src/main.js`: change both.
+
+**Show the owner the sheet and ask what to change before the light is calculated.**
+
+## 3. Calculate the light
+
+```bash
+FLAT=<folder> blender -b --factory-startup --python-exit-code 1 -P $SKILL/engine/export.py -- --spp 64 --dayspp 192 > <folder>/bake.log 2>&1
+```
+
+Run it in the background, it can take an hour. It writes one map per room and switch into `raw/` and skips maps that exist, so it can
+be stopped and continued. After moving furniture, just run it again: rooms whose shape changed are set aside and
+redone (`CHANGED` lines), the rest is kept; when walls, doors or windows change, start with an empty `raw/`. Render nothing else on the graphics chip
+meanwhile, both get several times slower. The computer must stay awake (on a Mac, put `caffeinate -i` before `blender`
+and leave the lid open).
+
+## 4. Pack, test, open
+
+```bash
+FLAT=<folder> ~/.blueprint/venv/bin/python $SKILL/web/pack.py
+FLAT=<folder> bash $SKILL/web/check.sh
+```
+
+`check.sh` must say `pass:true` on every line and `page errors: none`. It clicks every switch, door, cupboard and TV,
+pushes against every wall, and checks dusk, sun direction, the view from above and a phone-sized window, in a hidden
+Chrome, never in the owner's own tab. Then look at `shots/night.png`, `day.png` and `top.png` yourself. After a change to the page
+only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and say what was tested and what was not.
+
+## What went wrong before
+
+- **Doors and furniture.** A door that stands open is an obstacle. The first 2 BHK had 26 cm between the open bedroom
+  door and the wardrobe; a test that ignores doors says it is fine. That is what `CUT OFF` checks.
+- **One-sided cloth** must face the room, or the curtain vanishes and its shadow stays as a dark patch.
+- **Metal bakes black.** Steel and brass take the room's average light in the page, not the baked map.
+- **Light on the wrong surface.** Blender unwraps differently on every run; once, new model and old maps were mixed and a
+  sideboard turned black. The layout is now kept in `raw/<room>.uv.npz` and `pack.py` refuses a mismatch. No number showed
+  this, only looking at the pictures did: look at every room after every calculation.
+- **Black crumbs at edges**: fill the gaps between map islands before any filter.
+- **Hundreds of shaders.** Room figures go into uniforms, never into shader code; otherwise the first visit takes a minute.
+- **Sun lamp stays visible at intensity 0.** Switching it off rebuilds every shader at sunset.
+- **Greens** come out more saturated in the page than in Blender; keep them muted.
+
+## Limits
+
+One level, right-angled walls, flat ceilings. The view outside is invented. Rules cover the usual Indian flat; they know
+one style (warm contemporary: lime plaster, walnut, cane, travertine, brass, olive and terracotta). Rooms under about
+2.4 m across may not take a bed by rule: place it by hand. Cities with summer time: set `tz` for the season you show.
+The bed throws show faint square seams up close.

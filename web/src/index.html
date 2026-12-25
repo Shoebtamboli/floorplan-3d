@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Walkthrough</title><link rel="icon" href="data:,">
+<style>
+:root{--ink:#f4efe6;--dim:#b9b3a8;--glass:rgba(18,20,26,.82);--line:rgba(255,255,255,.13);--lamp:#ffc27a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0b0d12;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}button:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.pill{background:var(--glass);border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px}.pill:hover{border-color:var(--lamp)}
+#panel{position:fixed;top:14px;right:14px;width:232px;max-height:calc(100% - 28px);overflow:auto;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px}
+#panel h1{font-size:15px;font-weight:600;margin:2px 4px 8px}#rooms{list-style:none;margin:0 0 10px;padding:0}#rooms li{display:flex;align-items:center;border-radius:8px}
+#rooms li:hover{background:rgba(255,255,255,.06)}#rooms li.here{background:rgba(255,194,122,.14)}.go{flex:1;text-align:left;padding:0 8px;min-height:36px}.here .go{font-weight:600}
+.sw{width:52px;height:36px;padding:0;display:grid;place-items:center}.sw::before{content:"";width:36px;height:20px;border-radius:10px;background:radial-gradient(circle at 10px 10px,#d8d4cc 7px,transparent 7.5px),#3b3f49;transition:background .15s}
+.sw[aria-checked=true]::before{background:radial-gradient(circle at 26px 10px,#2a1c0a 7px,transparent 7.5px),var(--lamp)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pair .pill{padding:0}#modeBtn{width:100%;margin-top:8px}
+#roomSwitch{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap}
+#hint{position:fixed;left:14px;top:14px;max-width:300px;background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:12px 14px;color:var(--dim);transition:opacity .4s;pointer-events:none}#hint b{color:var(--ink);font-weight:600}#hint p{margin:0}#hint p+p{margin-top:4px}#hint.gone{opacity:0}
+.touch{display:none}#menuBtn{display:none;position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px}
+#stick{display:none;position:fixed;left:22px;bottom:calc(22px + env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;background:rgba(18,20,26,.45);border:1px solid var(--line);touch-action:none}#stick i{position:absolute;left:34px;top:34px;width:46px;height:46px;border-radius:50%;background:rgba(244,239,230,.75)}
+#clockBox{position:fixed;left:14px;bottom:14px;width:292px;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px 14px}#clockBox p{margin:0}.top #clockBox{display:block}
+#clockBox .row{display:flex;align-items:center;justify-content:space-between;gap:8px}#now{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+#time{width:100%;accent-color:var(--lamp);margin:10px 0 2px;height:24px}.small{font-size:13px;color:var(--dim)}#sunny{margin:6px 0 10px!important;min-height:2.8em}
+#clockBox input[type=date],#clockBox select{font:inherit;font-size:14px;color:var(--ink);background:#23262f;border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 8px;color-scheme:dark}#clockBox label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;min-height:36px}#auto{width:20px;height:20px;accent-color:var(--lamp)}
+#chip{display:none;position:fixed;left:12px;top:calc(12px + env(safe-area-inset-top));font-variant-numeric:tabular-nums}
+#tags{display:none}.top #tags{display:block}.top #hint,.top #roomSwitch,.top #stick{display:none!important}.tag{position:fixed;left:0;top:0;padding:3px 7px;border-radius:8px;background:rgba(18,20,26,.72);border:1px solid var(--line);font-size:12px;white-space:nowrap}.tag.on{border-color:var(--lamp)}.tag:hover{background:#2b2f3a} 
+.wind{position:fixed;left:0;top:0;font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;pointer-events:none}.wind.n{color:var(--lamp)}#rose{display:none;position:fixed;left:18px;top:18px;width:92px;height:92px;pointer-events:none}.top #rose{display:block}#rose text{font:600 15px system-ui,sans-serif;fill:var(--ink);text-anchor:middle;dominant-baseline:central}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#0b0d12;color:var(--dim);padding:24px;text-align:center;transition:opacity .5s}.ready #load{opacity:0;pointer-events:none}
+@media (pointer:coarse){#stick{display:block}.touch{display:block}.mouse{display:none}.go,.sw{min-height:44px;height:44px}#roomSwitch{left:auto;right:16px;transform:none}}
+@media (max-width:720px),(max-height:560px){#menuBtn{display:block}#panel{display:none;top:calc(64px + env(safe-area-inset-top));right:12px;max-height:calc(100% - 76px)}.open #panel{display:block}.open #roomSwitch{display:none}#hint{top:calc(66px + env(safe-area-inset-top));max-width:calc(100% - 28px)}#chip{display:block}#rose{top:calc(66px + env(safe-area-inset-top));left:12px;width:72px;height:72px}.clock #rose{display:none!important}#clockBox{display:none!important;top:calc(64px + env(safe-area-inset-top));bottom:auto;left:12px;max-width:calc(100% - 24px)}.clock #clockBox{display:block!important}.clock #hint{display:none}.tag{font-size:9.5px;padding:1px 4px;border-radius:5px}.wind{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<canvas id="view" aria-label="3D view of the flat"></canvas><div id="tags"></div>
+<div id="hint"><p class="mouse"><b>Drag</b> to look around</p><p class="mouse"><b>W A S D</b>, arrow keys or <b>click the floor</b> to walk</p><p class="mouse"><b>Click a wall switch</b> or press <b>L</b> for the lights</p><p class="mouse"><b>Click a door, wardrobe, fridge or TV</b>, or press <b>E</b></p><p class="touch"><b>Drag</b> to look, use the <b>joystick</b> to walk</p><p class="touch"><b>Tap</b> switches, doors, wardrobes, the fridge or a TV</p></div>
+<button id="chip" class="pill" aria-expanded="false" aria-controls="clockBox" aria-label="Clock and sun">00:00</button>
+<section id="clockBox" aria-label="Clock and sun"><div class="row"><span id="now">00:00</span><input id="date" type="date" min="2020-01-01" max="2040-12-31" aria-label="Date"></div>
+<input id="time" type="range" min="0" max="1439" step="5" aria-label="Time of day"><div class="row small"><span id="rise"></span><span id="set"></span></div><p id="sunny" class="small" aria-live="off"></p>
+<div class="pair"><button id="nowBtn" class="pill">Now</button><button id="play" class="pill">Play the day</button></div>
+<label><span id="facing">Faces</span> <select id="face"></select></label><p id="compassNote" class="small" hidden>Direction not confirmed: set it here.</p><label>Lights on by themselves at dusk <input id="auto" type="checkbox"></label></section>
+<button id="menuBtn" class="pill" aria-expanded="false" aria-controls="panel">Rooms</button>
+<nav id="panel" aria-label="Rooms and lights"><h1>Rooms and lights</h1><ul id="rooms"></ul><div class="pair"><button id="allOn" class="pill">All on</button><button id="allOff" class="pill">All off</button></div><button id="modeBtn" class="pill">View from above</button></nav>
+<button id="roomSwitch" class="pill" hidden></button><div id="stick" aria-hidden="true"><i></i></div><svg id="rose" viewBox="0 0 100 100" role="img" aria-label="Compass"><circle cx="50" cy="50" r="48" fill="rgba(18,20,26,.82)" stroke="rgba(255,255,255,.13)"/><g><path d="M50 26 57 50H43Z" fill="#ffc27a"/><path d="M50 74 57 50H43Z" fill="#7d8290"/><text x="50" y="14" style="fill:#ffc27a">N</text><text x="86" y="50">E</text><text x="50" y="87">S</text><text x="14" y="50">W</text></g></svg><div id="load" role="status">Loading your flat… The first visit takes a little longer.</div>
+<script>window.FLAT=/*DATA*/</script><script>/*APP*/</script></body></html>

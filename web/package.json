@@ -1,0 +1,10 @@
+{
+  "name": "floorplan-3d-page",
+  "private": true,
+  "description": "The walkthrough page: three.js, bundled by esbuild",
+  "license": "MIT",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
