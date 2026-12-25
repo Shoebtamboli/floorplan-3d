@@ -60,7 +60,7 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | `SKILL.md` | the steps the agent follows |
 | `engine/` | Blender: plan checker, shell, furniture, furnishing rules, light |
 | `web/` | the page (three.js), the packer and the tests |
-| `examples/` | an invented 2 BHK and 4 BHK plan |
+| `examples/` | three plans: 2 BHK, 3 BHK (furniture placed by hand) and 4 BHK |
 
 To try it without a plan of your own, ask the agent to build `examples/2bhk`.
 

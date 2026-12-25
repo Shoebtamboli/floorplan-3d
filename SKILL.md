@@ -63,8 +63,8 @@ for n in ROOMS:
 sofa2((0, 3.2), "E", 2.10, .92, "cream", [(-.7, .46, "olive", .1)])      # at a wall point, facing plan east
 ```
 
-Pieces are in `engine/pieces.py`, room rules and their helpers (`slot`, `hold`, `panel`, `drapes`) in `engine/furnish.py`.
-Positions are plan metres minus `origin` (by default
+Pieces are in `engine/pieces.py`, room rules and their helpers (`slot`, `hold`, `panel`, `drapes`) in `engine/furnish.py`;
+`examples/3bhk/interior.py` is a whole flat placed by hand. Positions are plan metres minus `origin` (by default
 the top left inner corner). Set `FOCUS[room]=(x,y)` for what you look at on landing and `SPOTS[room]=(points, watts)`
 for ceiling spots. Colours are the `M.update(...)` block in `pieces.py`, with the same names in `LOOK` in
 `web/src/main.js`: change both.
