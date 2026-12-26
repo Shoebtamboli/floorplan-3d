@@ -51,6 +51,7 @@ const bounce = { value: new THREE.Color() }
 function material(name, light) {
   const { map, bump, ...rest } = LOOK[name]
   const made = new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0, ...rest, aoMap: light })
+  made.shadowSide = THREE.DoubleSide // the back alone lets a line of sun through where a wall meets a slab
   if (map) made.map = picture(...map)
   if (bump) {
     made.bumpMap = bumps(...bump.slice(0, 3))
