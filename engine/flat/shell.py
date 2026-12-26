@@ -106,12 +106,25 @@ def build_walls():
     K._obj("walls", mesh, [MATERIALS[name] for name in SHELL_MATERIALS])
 
 
+def doorways_in(slab):
+    """The parts of a slab that lie in an opening down to the floor."""
+    for rect, sill, _ in HOLES:
+        x0, y0 = max(slab[0], rect[0]), max(slab[1], rect[1])
+        x1, y1 = min(slab[2], rect[2]), min(slab[3], rect[3])
+        if sill == 0 and x1 - x0 > 1e-4 and y1 - y0 > 1e-4:
+            yield x0, y0, x1, y1
+
+
 def build_floors_and_ceilings():
     for room, rects in ROOMS.items():
         drop = 0.02 if is_open_air(room) else 0  # balconies lie 2 cm lower
         for x0, y0, x1, y1 in rects:
             slab = (x0 - 0.075, y0 - 0.075, x1 + 0.075, y1 + 0.075)
-            plan_box("floor " + room, *slab, -0.2 - drop, -drop, FLOOR_FINISH[room], bevel=0)
+            # Indoors the floor stops at the walls: a strip hidden under them catches daylight, which
+            # then shows as a bright line along the wall.
+            pieces = [slab] if is_open_air(room) else [(x0, y0, x1, y1), *doorways_in(slab)]
+            for piece in pieces:
+                plan_box("floor " + room, *piece, -0.2 - drop, -drop, FLOOR_FINISH[room], bevel=0)
         for x0, y0, x1, y1 in rects:
             slab = (x0 - 0.149, y0 - 0.149, x1 + 0.149, y1 + 0.149)
             plan_box("ceil " + room, *slab, CEILING, CEILING + 0.15, "ceil", bevel=0, coll=CEILING_PARTS)

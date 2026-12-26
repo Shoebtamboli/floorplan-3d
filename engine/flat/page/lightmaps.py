@@ -108,6 +108,7 @@ def unwrap_for_light(objects, rooms, keep):
                 scale_to_bounds=False,
             )
             bpy.ops.object.mode_set(mode="OBJECT")
+            keep_cloth_whole(mesh)
             layout = np.empty(len(mesh.loops) * 2, np.float32)
             mesh.uv_layers["lm"].data.foreach_get("uv", layout)
             if keep:
@@ -115,6 +116,41 @@ def unwrap_for_light(objects, rooms, keep):
                 np.savez(f"{RAW}/{room}.uv.npz", at=corners, uv=layout)
         fingerprints[room] = hashlib.md5(np.round(layout, 5).tobytes()).hexdigest()
     return fingerprints
+
+
+def keep_cloth_whole(mesh):
+    """Lay every bed cover out as the one flat cloth it is.
+
+    The unwrapping above cuts it along the bend, and as every piece is smoothed on its own the cuts
+    show as patches.
+    """
+    spread = mesh.attributes.get("spread")
+    if not spread:
+        return
+    flat = np.empty(len(mesh.vertices) * 3, np.float32)
+    spread.data.foreach_get("vector", flat)
+    corners = np.empty(len(mesh.loops), np.int32)
+    mesh.loops.foreach_get("vertex_index", corners)
+    flat = flat.reshape(-1, 3)[corners]
+    is_cloth = flat[:, 2] > 0.5
+
+    layer = mesh.uv_layers["lm"].data
+    layout = np.empty(len(mesh.loops) * 2, np.float32)
+    layer.foreach_get("uv", layout)
+    layout = layout.reshape(-1, 2)
+    points = corner_points(mesh)
+    # as many pixels per metre as the rest of the room: measured on the first edge of every face
+    first = np.array([face.loop_start for face in mesh.polygons])
+    metres = np.linalg.norm(points[first + 1] - points[first], axis=1).sum()
+    layout[is_cloth] = flat[is_cloth, :2] * (
+        np.linalg.norm(layout[first + 1] - layout[first], axis=1).sum() / metres
+    )
+    layer.foreach_set("uv", layout.ravel())
+
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.pack_islands(margin=0.0015, rotate_method="CARDINAL")
+    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 def corner_points(mesh):

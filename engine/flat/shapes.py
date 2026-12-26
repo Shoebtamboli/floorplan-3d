@@ -155,6 +155,7 @@ def curved_back(name, at, face, rad, th, deg, z0, z1, mat, dip=0, seg=26):
 def cloth(name, at, face, f0, f1, hw, z, drop, mat, lift=0, seed=1, nu=46, nv=34):
     """A bed cover: flat on top, falling over the sides and the foot in soft folds."""
     bm = bmesh.new()
+    spread = bm.verts.layers.float_vector.new("spread")  # see keep_cloth_whole in page/lightmaps.py
     R_ = 0.07
     side = hw + drop
     Lf = f1 + drop
@@ -190,6 +191,7 @@ def cloth(name, at, face, f0, f1, hw, z, drop, mat, lift=0, seed=1, nu=46, nv=34
                     )
                 )
             )
+            row[-1][spread] = (u, v, 1)
         grid.append(row)
     for a, b in zip(grid, grid[1:]):
         for i in range(nu):

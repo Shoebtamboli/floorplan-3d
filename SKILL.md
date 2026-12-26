@@ -108,6 +108,10 @@ only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and sa
 - **Good maps thrown away on resume.** Blender's own sphere numbers its points differently on every run, so rooms with
   globe lamps always looked changed. `bkit.sphere` builds them by hand; give any new shape a fixed point order too.
 - **Switches behind open doors** cannot be clicked. `is_behind_door` in `standing.py` rules those places out.
+- **Bright line along the walls by day.** The floor ran on under the walls, where daylight got at it. Indoors it now stops
+  at the wall and continues only in the doorways (`doorways_in` in `shell.py`).
+- **Patches on bed covers.** The unwrapping cut the cloth along the bend and every piece was smoothed on its own.
+  `keep_cloth_whole` in `lightmaps.py` lays each cover out in one piece.
 - **Black crumbs at edges**: fill the gaps between map islands before any filter.
 - **Hundreds of shaders.** Room figures go into uniforms, never into shader code; otherwise the first visit takes a minute.
 - **Sun lamp stays visible at intensity 0.** Switching it off rebuilds every shader at sunset.
