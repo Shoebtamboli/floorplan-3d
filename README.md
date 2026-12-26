@@ -3,7 +3,9 @@
 Give your coding agent the floor plan of a flat. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
-![A 2 BHK in the evening](docs/night.jpg)
+[![From a floor plan to a flat you can walk through](docs/walkthrough.gif)](docs/walkthrough.mp4)
+
+[Watch the whole video](docs/walkthrough.mp4) (41 seconds): a 2, a 3 and a 4 BHK, all made from their plans.
 
 It is an [agent skill](https://code.claude.com/docs/en/skills): a folder with a `SKILL.md` that Claude Code, Codex or another agent reads and follows.
 It runs on your own computer. Your plan is not uploaded by the skill, though the agent you use does read it.
@@ -11,9 +13,9 @@ It runs on your own computer. Your plan is not uploaded by the skill, though the
 **In the page:** walk with W A S D, by clicking the floor, or with a joystick on a phone. Switch lights on the wall. Open doors,
 wardrobes and the fridge, turn on the TVs. Drag the clock and see where the sun falls on any day of the year. Look at the whole flat from above.
 
-| By day | From above |
-|---|---|
-| ![By day](docs/day.jpg) | ![From above](docs/top.jpg) |
+| By day | In the evening | From above |
+|---|---|---|
+| ![By day](docs/day.jpg) | ![In the evening](docs/night.jpg) | ![From above](docs/top.jpg) |
 
 ## Install
 
