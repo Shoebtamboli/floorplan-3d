@@ -1,32 +1,33 @@
-// 1200 random pushes from every room: nobody may end up inside a wall or outside the flat.
-;(async () => {
-  const F = flat,
-    S = FLAT.scene,
-    [a0, b0, a1, b1] = S.box
-  F.renderer.setAnimationLoop(null)
-  F.renderer.render = () => {}
-  F.use('Entrance', false)
-  for (let i = 0; i < 8; i++) F.tick(0.2)
-  let out = 0,
-    n = 0
-  for (const r of Object.keys(S.rooms)) {
-    F.goTo(r)
-    if (F.inRoom(F.me.x, F.me.y) !== r) out++
-    for (let i = 0; i < 1200; i++) {
-      const a = Math.random() * 6.28
-      for (let k = 0; k < 3; k++) {
-        F.step(Math.cos(a) * 0.3, Math.sin(a) * 0.3)
-        n++
+// Random pushes in every room: nobody may end up inside a wall or outside the flat.
+;(() => {
+  const WALKS = 1200 // in each room, of three pushes in one direction
+  const { rooms, box } = FLAT.scene
+  const [left, top, right, bottom] = box
+  const { me } = flat
+  takeOver({ draw: false })
+  flat.openOrShut('Entrance', false)
+  runFrames(8)
+
+  const hasEscaped = () =>
+    me.x < left - 0.1 ||
+    me.x > right + 0.1 ||
+    me.y < top - 0.1 ||
+    me.y > bottom + 0.1 ||
+    !flat.isFree(me.x, me.y)
+
+  let escapes = 0
+  let pushes = 0
+  for (const room of Object.keys(rooms)) {
+    flat.goTo(room)
+    if (flat.roomAt(me.x, me.y) !== room) escapes++
+    for (let walk = 0; walk < WALKS; walk++) {
+      const angle = Math.random() * Math.PI * 2
+      for (let i = 0; i < 3; i++) {
+        flat.step(Math.cos(angle) * 0.3, Math.sin(angle) * 0.3)
+        pushes++
       }
-      if (
-        F.me.x < a0 - 0.1 ||
-        F.me.x > a1 + 0.1 ||
-        F.me.y < b0 - 0.1 ||
-        F.me.y > b1 + 0.1 ||
-        !F.free(F.me.x, F.me.y)
-      )
-        out++
+      if (hasEscaped()) escapes++
     }
   }
-  return JSON.stringify({ pass: !out, pushes: n, escapes: out })
+  return JSON.stringify({ pass: !escapes, pushes, escapes })
 })()

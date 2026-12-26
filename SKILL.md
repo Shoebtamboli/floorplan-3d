@@ -92,7 +92,7 @@ FLAT=<folder> bash $SKILL/web/check.sh
 ```
 
 `check.sh` must say `pass:true` on every line and `page errors: none`. It clicks every switch, door, cupboard and TV,
-pushes against every wall, and checks dusk, sun direction, the view from above and a phone-sized window, in a hidden
+tries keyboard, mouse and joystick, pushes against every wall, and checks dusk, sun direction, the view from above and a phone-sized window, in a hidden
 Chrome, never in the owner's own tab. Then look at `shots/night.png`, `day.png` and `top.png` yourself. After a change to the page
 only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and say what was tested and what was not.
 

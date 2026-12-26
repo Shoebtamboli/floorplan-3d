@@ -1,76 +1,49 @@
 // Every light switch by a real click on it, every door open and shut.
-;(async () => {
-  const F = flat,
-    S = FLAT.scene,
-    o = {},
-    cv = document.querySelector('#view')
-  F.renderer.setAnimationLoop(null)
-  F.renderer.render = () => {}
-  cv.setPointerCapture = () => {}
-  const go = (n, d = 0.2) => {
-    for (let i = 0; i < n; i++) F.tick(d)
-  }
-  const click = () => {
-    for (const t of ['pointerdown', 'pointerup'])
-      cv.dispatchEvent(
-        new PointerEvent(t, {
-          clientX: innerWidth / 2,
-          clientY: innerHeight / 2,
-          pointerId: 1,
-          pointerType: 'mouse',
-          bubbles: true,
-          button: 0,
-        }),
-      )
-  }
-  const aim = (x, y, z) => {
-    F.me.yaw = Math.atan2(-(x - F.me.x), -(y - F.me.y))
-    F.me.pitch = Math.atan2(z - 1.52, Math.hypot(x - F.me.x, y - F.me.y))
-    go(1, 0.05)
-    F.camera.updateMatrixWorld()
-    click()
-  }
-  const badS = []
-  for (const r of Object.keys(S.rooms)) {
-    const p = S.switch[r]
-    if (!p) {
-      badS.push(r + ' has none')
-      continue
-    }
-    let ok = 0
-    for (let q = 0.35; q < 2.4 && !ok; q += 0.25)
-      for (let a = 0; a < 6.28 && !ok; a += 0.39) {
-        const x = p[0] + Math.cos(a) * q,
-          y = p[1] + Math.sin(a) * q
-        if (F.inRoom(x, y) !== r || !F.free(x, y)) continue
-        F.goTo(r)
-        F.me.x = x
-        F.me.y = y
-        const b = F.on[r]
-        aim(p[0], p[1], p[2])
-        if (F.on[r] !== b) {
-          aim(p[0], p[1], p[2])
-          ok = F.on[r] === b
-        }
+;(() => {
+  const { scene } = FLAT
+  takeOver({ draw: false })
+
+  /** Does a click on the switch, from somewhere in the room, change the lamps and change them back? */
+  function switchWorks(room) {
+    if (!scene.switch[room]) return false
+    const [switchX, switchY, height] = scene.switch[room]
+    for (let distance = 0.35; distance < 2.4; distance += 0.25)
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
+        const x = switchX + Math.cos(angle) * distance
+        const y = switchY + Math.sin(angle) * distance
+        if (flat.roomAt(x, y) !== room || !flat.isFree(x, y)) continue
+
+        const before = flat.isOn[room]
+        standAt(room, x, y)
+        lookAt(switchX, switchY, height)
+        clickAhead()
+        if (flat.isOn[room] === before) continue
+        clickAhead()
+        if (flat.isOn[room] === before) return true
       }
-    if (!ok) badS.push(r)
+    return false
   }
-  const living = Object.keys(S.types).find((r) => S.types[r] === 'living') || S.entry,
-    badD = []
-  for (const d of S.doors) {
-    F.goTo(living)
-    F.use(d.id, false)
-    go(8)
-    const c = F.moving[d.id].t
-    F.use(d.id, true)
-    go(8)
-    if (c !== 1 || F.moving[d.id].t !== 0) badD.push(d.id)
+
+  const living = Object.keys(scene.types).find((room) => scene.types[room] === 'living') || scene.entry
+  function doorWorks({ id }) {
+    const door = flat.movables[id]
+    flat.goTo(living) // out of its way
+    flat.openOrShut(id, false)
+    runFrames(8)
+    const isShut = door.moved === 1
+    flat.openOrShut(id, true)
+    runFrames(8)
+    return isShut && door.moved === 0
   }
+
+  const rooms = Object.keys(scene.rooms)
+  const switchesFailed = rooms.filter((room) => !switchWorks(room))
+  const doorsFailed = scene.doors.filter((door) => !doorWorks(door)).map(({ id }) => id)
   return JSON.stringify({
-    pass: !badS.length && !badD.length,
-    switches: Object.keys(S.switch).length,
-    switchesFailed: badS,
-    doors: S.doors.length,
-    doorsFailed: badD,
+    pass: !switchesFailed.length && !doorsFailed.length,
+    switches: rooms.length,
+    switchesFailed,
+    doors: scene.doors.length,
+    doorsFailed,
   })
 })()

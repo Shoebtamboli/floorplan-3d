@@ -1,230 +1,256 @@
 // Turn the packed model into meshes with the right material, light and click.
+//
+// Blender names every object "<kind>|<room or id>|...", see engine/flat/page/model.py. A mesh that can be
+// clicked carries { kind, room, name, onClick } in its userData.
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
+import { POLISHED, withoutReflection } from './floor-reflection.js'
+import { materialFor, modelMaterial } from './materials.js'
+import { movables, openOrShut } from './movables.js'
+import { outside } from './outside.js'
 import {
-  GLOSS,
-  cache,
-  dress,
+  CENTER_X,
+  CENTER_Y,
+  ceilings,
+  clickable,
   flatGroup,
-  floors,
-  leds,
-  lit,
   mirrors,
-  moving,
-  outside,
-  pick,
-  reflectionOn,
-  screens,
-  upper,
-  waits,
-} from './materials.js'
-import { picture, tellyOn, use } from './movables.js'
-import { CENTER_X, CENTER_Y, packed, plan } from './setup.js'
+  packed,
+  plan,
+  polishedFloors,
+  surroundingBlocks,
+  switchLights,
+  televisions,
+} from './setup.js'
+import { coastPicture, switchTelevision } from './television.js'
+import { allTexturesLoaded } from './textures.js'
 
-const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer
-export const massing = []
-let shot
-function hang(m, d, name) {
-  // a room door is seen from two rooms: each face takes the light of its own side
-  const g = m.geometry.toNonIndexed(),
-    n = g.attributes.normal,
-    A = [],
-    B = [],
-    q = d.turn,
-    cs = Math.cos(q),
-    sn = Math.sin(q)
-  for (let i = 0; i < n.count; i += 3) {
-    const nx = n.getX(i) * cs + n.getZ(i) * sn,
-      nz = -n.getX(i) * sn + n.getZ(i) * cs
-    ;((d.alongX ? nz : nx) > 0 ? B : A).push(i, i + 1, i + 2)
-  }
-  g.setIndex([...A, ...B])
-  g.translate(-d.hinge[0], 0, -d.hinge[1])
-  const all = [...A, ...B]
-  ;[
-    [0, A.length, d.rooms[0]],
-    [A.length, B.length, d.rooms[1]],
-  ].forEach(([a, c, room]) => {
-    const k = g.clone()
-    k.setIndex(all.slice(a, a + c))
-    const o = new THREE.Mesh(k, dress(name, room || '', false))
-    o.castShadow = o.receiveShadow = true
-    o.userData = { kind: 'door', room: d.id, name, act: () => use(d.id) }
-    d.g.add(o)
-    pick.push(o)
-  })
+export async function loadModel() {
+  for (const part of await readParts()) (addPart[part.kind] || addFurnishing)(part)
+  for (const [room, spot] of Object.entries(plan.switch)) addSwitchPad(room, spot)
+  await allTexturesLoaded()
 }
-export async function load() {
-  const g = await new Promise((ok, no) => new GLTFLoader().parse(b64(packed.glb), '', ok, no))
-  g.scene.updateMatrixWorld(true)
-  const list = []
-  g.scene.traverse((o) => {
-    if (o.isMesh) list.push(o)
+
+/** Every mesh of the model as { kind, room, index, name, geometry, material }, in plan coordinates. */
+async function readParts() {
+  const bytes = Uint8Array.from(atob(packed.glb), (character) => character.charCodeAt(0))
+  const model = await new GLTFLoader().parseAsync(bytes.buffer, '')
+  model.scene.updateMatrixWorld(true)
+
+  const parts = []
+  model.scene.traverse((object) => {
+    if (!object.isMesh) return
+    let top = object
+    while (top.parent && top.parent !== model.scene) top = top.parent
+    // three.js strips "|" from names, so ask the file itself
+    const { nodes } = model.parser.associations.get(top)
+    const [kind, room, index] = model.parser.json.nodes[nodes].name.split('|')
+    const name = object.material.name.replace(/^m:/, '').replace(/\.\d+$/, '')
+    const geometry = object.geometry.applyMatrix4(object.matrixWorld)
+    parts.push({ kind, room, index, name, geometry, material: object.material })
   })
-  for (const o of list) {
-    let top = o
-    while (top.parent && top.parent !== g.scene) top = top.parent
-    const top_name = g.parser.json.nodes[g.parser.associations.get(top).nodes].name,
-      [kind, room] = top_name.split('|') // three strips '|' from names
-    const name = o.material.name.replace(/^m:/, '').replace(/\.\d+$/, '')
-    o.geometry.applyMatrix4(o.matrixWorld)
-    const m = new THREE.Mesh(o.geometry)
-    m.userData = { kind, room, name }
-    if (kind === 'city') {
-      m.material = name === 'trees' ? outside.treeMaterial : outside.cityMaterial
-      for (let i = 0; i < 4; i++) {
-        const k = m.clone()
-        k.rotation.y = (i * Math.PI) / 2
-        k.position
-          .set(CENTER_X, 0, CENTER_Y)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), k.rotation.y)
-          .multiplyScalar(-1)
-          .add(new THREE.Vector3(CENTER_X, 0, CENTER_Y))
-        outside.add(k)
-      }
-      continue
-    }
-    if (kind === 'mass') {
-      m.material = new THREE.MeshBasicMaterial({
-        colorWrite: false,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-      })
-      m.material.shadowSide = THREE.DoubleSide
-      m.castShadow = true
-      massing.push(m)
-      flatGroup.add(m)
-      continue
-    }
-    if (kind === 'door') {
-      hang(m, moving[room], name)
-      continue
-    }
-    if (kind === 'part') {
-      const id = plan.openers[+top_name.split('|')[2]].id,
-        k = moving[id]
-      m.geometry.translate(-k.hinge[0], 0, -k.hinge[1])
-      {
-        // the inner face was baked shut, in the dark: once open it takes the room's own light
-        const g = (m.geometry = m.geometry.toNonIndexed()),
-          n = g.attributes.normal,
-          A = [],
-          B = []
-        for (let i = 0; i < n.count; i += 3)
-          (n.getX(i) * k.out[0] + n.getZ(i) * k.out[1] < -0.5 ? B : A).push(i, i + 1, i + 2)
-        g.setIndex([...A, ...B])
-        g.addGroup(0, A.length, 0)
-        g.addGroup(A.length, B.length, 1)
-        m.material = [dress(name, room, true), dress(name, room, false)]
-      }
-      m.userData.act = () => use(id)
-      m.castShadow = m.receiveShadow = true
-      k.g.add(m)
-      pick.push(m)
-      continue
-    }
-    if (kind === 'model') {
-      const s = o.material
-      s.name = 'mod' + s.name
-      m.material = cache[s.uuid + room] ||= lit(s.clone(), room, false)
-    } else if (kind === 'mirror') {
-      if (!/mirror/.test(name)) continue
-      const b = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position),
-        c = b.getCenter(new THREE.Vector3()),
-        s = b.getSize(new THREE.Vector3()),
-        rc = plan.rooms[room][0],
-        thin = s.x < s.z,
-        dir = Math.sign(thin ? (rc[0] + rc[2]) / 2 - c.x : (rc[1] + rc[3]) / 2 - c.z),
-        wide = thin ? s.z : s.x
-      const back = new THREE.Mesh(
-          new THREE.PlaneGeometry(wide, s.y),
-          new THREE.MeshBasicMaterial({ color: 0x15181c }),
-        ),
-        ref = new Reflector(new THREE.PlaneGeometry(wide, s.y), {
-          textureWidth: 768,
-          textureHeight: 896,
-          clipBias: 0.003,
-          multisample: 4,
-          color: 0x7f7f7f,
-        })
-      for (const q of [back, ref]) {
-        const e = (thin ? s.x : s.z) / 2 + (q === ref ? 0.003 : 0.001)
-        if (thin) {
-          q.position.set(c.x + dir * e, c.y, c.z)
-          q.rotation.y = (dir * Math.PI) / 2
-        } else {
-          q.position.set(c.x, c.y, c.z + dir * e)
-          q.rotation.y = dir > 0 ? 0 : Math.PI
-        }
-        flatGroup.add(q)
-      }
-      const draw = ref.onBeforeRender
-      ref.onBeforeRender = function (...a) {
-        const k = reflectionOn.value
-        reflectionOn.value = 0
-        draw.apply(this, a)
-        reflectionOn.value = k
-      } // the floor's picture belongs to your eye, not the mirror's
-      mirrors.push([ref, room])
-      continue
-    } else if (kind === 'switch') {
-      m.material =
-        name === 'black'
-          ? (leds[room] = new THREE.MeshBasicMaterial({ color: 0xffa24a }))
-          : dress('white', room, false)
-      pick.push(m)
-    } else m.material = dress(name, kind === 'ext' ? '' : room, kind === 'room')
-    if (name === 'tv' && /living|bedroom|master|study/.test(plan.types[room])) {
-      const b = new THREE.Box3().setFromBufferAttribute(m.geometry.attributes.position),
-        c = b.getCenter(new THREE.Vector3()),
-        z = b.getSize(new THREE.Vector3()),
-        q = plan.rooms[room][0],
-        thin = z.x < z.z,
-        dir = Math.sign(thin ? (q[0] + q[2]) / 2 - c.x : (q[1] + q[3]) / 2 - c.z),
-        p = new THREE.Mesh(
-          new THREE.PlaneGeometry((thin ? z.z : z.x) - 0.03, z.y - 0.03),
-          new THREE.MeshBasicMaterial({ map: (shot ||= picture()) }),
-        )
-      if (thin) {
-        p.position.set(c.x + dir * (z.x / 2 + 0.002), c.y, c.z)
-        p.rotation.y = (dir * Math.PI) / 2
-      } else {
-        p.position.set(c.x, c.y, c.z + dir * (z.z / 2 + 0.002))
-        p.rotation.y = dir > 0 ? 0 : Math.PI
-      }
-      p.visible = false
-      screens[room] = p
-      flatGroup.add(p)
-      m.userData.act = () => tellyOn(room)
-    }
-    if (!/^(glass|rail|sheer|frost|glow)/.test(name)) m.castShadow = true
-    if (!/^(glass|rail)/.test(name)) m.receiveShadow = true
-    if (/^(ceil|ceiltrim|glow disc|glow cove)/.test(name)) upper.push(m)
-    if (kind === 'room' || kind === 'model' || kind === 'ext' || kind === 'in') pick.push(m)
-    if (kind === 'fx') m.renderOrder = 2
-    if (GLOSS[name] && kind === 'room') floors.push(m)
-    if (/^pic/.test(name)) {
-      const p = m.geometry.attributes.position,
-        uv = m.geometry.attributes.uv,
-        b = new THREE.Box3().setFromBufferAttribute(p),
-        z = b.getSize(new THREE.Vector3()),
-        a = z.x > z.z ? 'x' : 'z'
-      for (let i = 0; i < uv.count; i++)
-        uv.setXY(i, ((a === 'x' ? p.getX(i) : p.getZ(i)) - b.min[a]) / z[a], (b.max.y - p.getY(i)) / z.y)
-    }
-    flatGroup.add(m)
+  return parts
+}
+
+function makeMesh({ kind, room, name, geometry }, material) {
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.userData = { kind, room, name }
+  return mesh
+}
+
+// ---------------------------------------------------------------- the kinds that need special care
+
+const addPart = {
+  city: addCity,
+  mass: addSurroundingBlock,
+  door: addDoor,
+  part: addCupboardDoor,
+  mirror: addMirror,
+  switch: addSwitch,
+}
+
+/** One quarter of the town, turned around the flat four times. */
+function addCity(part) {
+  const material = part.name === 'trees' ? outside.treeMaterial : outside.cityMaterial
+  const up = new THREE.Vector3(0, 1, 0)
+  const center = new THREE.Vector3(CENTER_X, 0, CENTER_Y)
+  for (let i = 0; i < 4; i++) {
+    const quarter = makeMesh(part, material)
+    quarter.rotation.y = (i * Math.PI) / 2
+    quarter.position.copy(center).applyAxisAngle(up, quarter.rotation.y).multiplyScalar(-1).add(center)
+    outside.group.add(quarter)
   }
-  // a generous invisible pad over each small switch, so it is easy to hit
-  for (const [r, p] of Object.entries(plan.switch)) {
-    const h = new THREE.Mesh(
-      new THREE.BoxGeometry(0.26, 0.3, 0.26),
-      new THREE.MeshBasicMaterial({ visible: false }),
-    )
-    h.position.set(p[0], p[2], p[1])
-    h.userData = { kind: 'switch', room: r }
-    flatGroup.add(h)
-    pick.push(h)
+}
+
+/** The rest of the building is never seen, but it keeps the sun out. */
+function addSurroundingBlock(part) {
+  const material = new THREE.MeshBasicMaterial({
+    colorWrite: false,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  })
+  material.shadowSide = THREE.DoubleSide
+  const mesh = makeMesh(part, material)
+  mesh.castShadow = true
+  surroundingBlocks.push(mesh)
+  flatGroup.add(mesh)
+}
+
+/** A room door is seen from two rooms: each face takes the light of its own side. */
+function addDoor(part) {
+  const door = movables[part.room]
+  const cos = Math.cos(door.turn)
+  const sin = Math.sin(door.turn)
+  const looksAtSecondRoom = (x, z) => (door.alongX ? z * cos - x * sin : x * cos + z * sin) > 0
+  const materials = door.rooms.map((room) => materialFor(part.name, room || '', false))
+  hangOn(door, part, looksAtSecondRoom, materials)
+}
+
+/** The inside of a cupboard door was baked shut, in the dark: it takes the average light of the room. */
+function addCupboardDoor(part) {
+  const opener = movables[plan.openers[Number(part.index)].id]
+  const [outX, outY] = opener.out
+  const looksInside = (x, z) => x * outX + z * outY < -0.5
+  const materials = [materialFor(part.name, part.room, true), materialFor(part.name, part.room, false)]
+  hangOn(opener, part, looksInside, materials)
+}
+
+/** Put a mesh on its hinge, with one material for the first side and another for the second. */
+function hangOn(movable, part, isSecondSide, materials) {
+  const geometry = part.geometry.toNonIndexed()
+  const normal = geometry.attributes.normal
+  const sides = [[], []]
+  for (let corner = 0; corner < normal.count; corner += 3) {
+    const side = isSecondSide(normal.getX(corner), normal.getZ(corner)) ? 1 : 0
+    sides[side].push(corner, corner + 1, corner + 2)
   }
-  await Promise.all(waits)
+  geometry.setIndex(sides.flat())
+  geometry.addGroup(0, sides[0].length, 0)
+  geometry.addGroup(sides[0].length, sides[1].length, 1)
+  geometry.translate(-movable.hinge[0], 0, -movable.hinge[1])
+
+  const mesh = makeMesh({ ...part, geometry }, materials)
+  mesh.userData.onClick = () => openOrShut(movable.id)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  movable.group.add(mesh)
+  clickable.push(mesh)
+}
+
+function addMirror(part) {
+  if (!part.name.includes('mirror')) return
+  const { width, height, place } = flatFace(part)
+
+  const back = new THREE.Mesh(
+    new THREE.PlaneGeometry(width, height),
+    new THREE.MeshBasicMaterial({ color: 0x15181c }),
+  )
+  const mirror = new Reflector(new THREE.PlaneGeometry(width, height), {
+    textureWidth: 768,
+    textureHeight: 896,
+    clipBias: 0.003,
+    multisample: 4,
+    color: 0x7f7f7f,
+  })
+  place(back, 0.001)
+  place(mirror, 0.003)
+
+  const drawMirror = mirror.onBeforeRender
+  mirror.onBeforeRender = function (...values) {
+    withoutReflection(() => drawMirror.apply(this, values))
+  }
+  mirrors.push({ mirror, room: part.room })
+}
+
+function addSwitch(part) {
+  const isLight = part.name === 'black'
+  if (isLight) switchLights[part.room] = new THREE.MeshBasicMaterial({ color: 0xffa24a })
+  const mesh = makeMesh(part, isLight ? switchLights[part.room] : materialFor('white', part.room, false))
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  clickable.push(mesh)
+  flatGroup.add(mesh)
+}
+
+/** A generous invisible pad over each small switch, so it is easy to hit. */
+function addSwitchPad(room, [x, y, height]) {
+  const pad = new THREE.Mesh(
+    new THREE.BoxGeometry(0.26, 0.3, 0.26),
+    new THREE.MeshBasicMaterial({ visible: false }),
+  )
+  pad.position.set(x, height, y)
+  pad.userData = { kind: 'switch', room }
+  flatGroup.add(pad)
+  clickable.push(pad)
+}
+
+// ---------------------------------------------------------------- everything else
+
+const CLICKABLE_KINDS = ['room', 'model', 'ext', 'in']
+
+function addFurnishing(part) {
+  const { kind, room, name } = part
+  const isRoom = kind === 'room'
+  const material =
+    kind === 'model'
+      ? modelMaterial(part.material, room)
+      : materialFor(name, kind === 'ext' ? '' : room, isRoom)
+  const mesh = makeMesh(part, material)
+  mesh.castShadow = !/^(glass|rail|sheer|frost|glow)/.test(name)
+  mesh.receiveShadow = !/^(glass|rail)/.test(name)
+
+  if (name === 'tv' && /living|bedroom|master|study/.test(plan.types[room])) addTelevision(part, mesh)
+  if (/^(ceil|ceiltrim|glow disc|glow cove)/.test(name)) ceilings.push(mesh)
+  if (CLICKABLE_KINDS.includes(kind)) clickable.push(mesh)
+  if (kind === 'fx') mesh.renderOrder = 2
+  if (isRoom && POLISHED[name]) polishedFloors.push(mesh)
+  if (name.startsWith('pic')) stretchPicture(part.geometry)
+  flatGroup.add(mesh)
+}
+
+function addTelevision(part, mesh) {
+  const { width, height, place } = flatFace(part)
+  const screen = new THREE.Mesh(
+    new THREE.PlaneGeometry(width - 0.03, height - 0.03),
+    new THREE.MeshBasicMaterial({ map: coastPicture() }),
+  )
+  place(screen, 0.002)
+  screen.visible = false
+  televisions[part.room] = screen
+  mesh.userData.onClick = () => switchTelevision(part.room)
+}
+
+/** A picture on the wall fills its frame once, instead of repeating every metre. */
+function stretchPicture({ attributes: { position, uv } }) {
+  const box = new THREE.Box3().setFromBufferAttribute(position)
+  const size = box.getSize(new THREE.Vector3())
+  const alongX = size.x > size.z
+  for (let i = 0; i < uv.count; i++) {
+    const across = alongX ? (position.getX(i) - box.min.x) / size.x : (position.getZ(i) - box.min.z) / size.z
+    uv.setXY(i, across, (box.max.y - position.getY(i)) / size.y)
+  }
+}
+
+/** The side of a thin box that looks into its room: how large it is, and how to put a plane just before it. */
+function flatFace({ geometry, room }) {
+  const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position)
+  const center = box.getCenter(new THREE.Vector3())
+  const size = box.getSize(new THREE.Vector3())
+  const [left, top, right, bottom] = plan.rooms[room][0]
+  const looksAlongX = size.x < size.z
+  const direction = Math.sign(looksAlongX ? (left + right) / 2 - center.x : (top + bottom) / 2 - center.z)
+
+  function place(plane, gap) {
+    plane.position.copy(center)
+    if (looksAlongX) {
+      plane.position.x += direction * (size.x / 2 + gap)
+      plane.rotation.y = (direction * Math.PI) / 2
+    } else {
+      plane.position.z += direction * (size.z / 2 + gap)
+      plane.rotation.y = direction > 0 ? 0 : Math.PI
+    }
+    flatGroup.add(plane)
+  }
+  return { width: looksAlongX ? size.z : size.x, height: size.y, place }
 }

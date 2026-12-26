@@ -1,14 +1,89 @@
 #!/bin/bash
-# What is missing on this computer?   bash setup.sh            prints it, changes nothing
-#                                     bash setup.sh --install  also fetches the parts that can be fetched (about 180 MB)
-cd "$(dirname "$0")"; H=~/.blueprint; ok=1; go=0; [ "$1" = "--install" ] && go=1
-need(){ ok=0; echo "MISSING $1  ->  $2"; }                       # you install these yourself
-part(){ if [ $go = 1 ]; then echo "fetching $1"; eval "$2" || need "$1" "$2"; else need "$1" "$2"; fi; }
-command -v blender >/dev/null || need "Blender 5 or newer" "blender.org, then put 'blender' on your PATH (Mac: /Applications/Blender.app/Contents/MacOS)"
-command -v node >/dev/null && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || need "Node 22 or newer" "nodejs.org"
-command -v python3 >/dev/null || need "Python 3" "python.org"
-[ -d web/node_modules/three ] && [ -x web/node_modules/.bin/esbuild ] || part "three.js and esbuild" "(cd web && npm ci)"
-$H/venv/bin/python -c "import cv2,numpy,PIL" 2>/dev/null || part "Python packages" "python3 -m venv $H/venv && $H/venv/bin/pip install -q pillow numpy opencv-python-headless"
-for a in mid_century_lounge_chair potted_plant_01 potted_plant_02 potted_plant_04 marble_01 wood_floor_deck oak_veneer_01 wool_boucle rough_linen curly_teddy_natural; do [ -d $H/polyhaven/$a ] || { part "models and surfaces from Poly Haven (about 80 MB, CC0)" "$H/venv/bin/python engine/fetch_assets.py"; break; }; done
-[ -n "$CHROME" ] || [ -d "/Applications/Google Chrome.app" ] || ls /usr/bin/google-chrome* /usr/bin/chromium* >/dev/null 2>&1 || need "Google Chrome (for the tests)" "google.com/chrome, or set CHROME to its path"
-if [ $ok = 1 ]; then echo ready; else exit 1; fi
+#
+# What does this computer still need?
+#
+#   bash setup.sh             says what is missing, changes nothing
+#   bash setup.sh --install   also fetches what can be fetched (about 180 MB)
+
+cd "$(dirname "$0")" || exit 1
+
+HOME_FOLDER="$HOME/.blueprint"
+PYTHON="$HOME_FOLDER/venv/bin/python"
+ASSETS=(
+  mid_century_lounge_chair
+  potted_plant_01
+  potted_plant_02
+  potted_plant_04
+  marble_01
+  wood_floor_deck
+  oak_veneer_01
+  wool_boucle
+  rough_linen
+  curly_teddy_natural
+)
+
+install=no
+[ "$1" = "--install" ] && install=yes
+ready=yes
+
+missing() { # what, how to get it
+  ready=no
+  echo "MISSING $1  ->  $2"
+}
+
+fetch() { # what, the command that fetches it
+  if [ "$install" = no ]; then
+    missing "$1" "$2"
+    return
+  fi
+  echo "fetching $1"
+  bash -c "$2" || missing "$1" "$2"
+}
+
+has_node() {
+  command -v node >/dev/null || return 1
+  local version
+  version=$(node -p 'process.versions.node.split(".")[0]')
+  [ "$version" -ge 22 ]
+}
+
+has_page_tools() {
+  [ -d web/node_modules/three ] && [ -x web/node_modules/.bin/esbuild ]
+}
+
+has_python_packages() {
+  "$PYTHON" -c "import cv2, numpy, PIL" 2>/dev/null
+}
+
+has_assets() {
+  local asset
+  for asset in "${ASSETS[@]}"; do
+    [ -d "$HOME_FOLDER/polyhaven/$asset" ] || return 1
+  done
+}
+
+has_chrome() {
+  [ -n "$CHROME" ] && return 0
+  [ -d "/Applications/Google Chrome.app" ] && return 0
+  ls /usr/bin/google-chrome* >/dev/null 2>&1 && return 0
+  ls /usr/bin/chromium* >/dev/null 2>&1
+}
+
+# Things you install yourself.
+command -v blender >/dev/null ||
+  missing "Blender 5 or newer" \
+    "blender.org, then put 'blender' on your PATH (Mac: /Applications/Blender.app/Contents/MacOS)"
+has_node || missing "Node 22 or newer" "nodejs.org"
+command -v python3 >/dev/null || missing "Python 3" "python.org"
+has_chrome || missing "Google Chrome (for the tests)" "google.com/chrome, or set CHROME to its path"
+
+# Things this script can fetch.
+has_page_tools || fetch "three.js and esbuild" "cd web && npm ci"
+has_python_packages ||
+  fetch "Python packages" \
+    "python3 -m venv '$HOME_FOLDER/venv' && '$HOME_FOLDER/venv/bin/pip' install -q pillow numpy opencv-python-headless"
+has_assets ||
+  fetch "models and surfaces from Poly Haven (about 80 MB, CC0)" "'$PYTHON' engine/fetch_assets.py"
+
+[ "$ready" = yes ] || exit 1
+echo "ready"

@@ -1,34 +1,79 @@
-window.shot = (list, cols = 4) => {
-  const c = document.createElement('canvas'),
-    W = 640,
-    H = 380
-  c.id = 'sheet'
-  c.width = W * cols
-  c.height = H * Math.ceil(list.length / cols)
-  c.style.cssText =
-    'position:fixed;inset:0;z-index:99;width:100%;height:100%;object-fit:contain;background:#000'
-  const x = c.getContext('2d')
-  flat.renderer.setAnimationLoop(null)
-  list.forEach((o, i) => {
-    for (const q in flat.on) flat.flip(q, !!o.lamps)
-    if (o.face != null) flat.face = o.face
-    flat.setTime({ y: 2026, m: o.m || 12, d: o.d || 25, h: o.h })
-    flat.goTo(o.r)
-    if (o.at) {
-      flat.me.x = o.at[0]
-      flat.me.y = o.at[1]
-    }
-    if (o.yaw != null) flat.me.yaw = o.yaw
-    if (o.pitch != null) flat.me.pitch = o.pitch
-    o.pre && o.pre()
-    for (let k = 0; k < 5; k++) flat.tick(0.5)
-    flat.tick(0)
-    x.drawImage(flat.renderer.domElement, (i % cols) * W, ((i / cols) | 0) * H, W, H)
-    x.fillStyle = '#f0f'
-    x.font = '20px sans-serif'
-    x.fillText(o.r + ' ' + o.h, (i % cols) * W + 10, ((i / cols) | 0) * H + 24)
-  })
-  document.querySelector('#sheet')?.remove()
-  document.body.append(c)
-  return list.length
+// Helpers for the tests. hidden.mjs loads this file before every test script.
+{
+  const EYE_HEIGHT = 1.52
+  const canvas = document.querySelector('#view')
+
+  /** The test turns the pages itself: no frames in between, and nothing drawn unless asked for. */
+  const takeOver = ({ draw }) => {
+    flat.renderer.setAnimationLoop(null)
+    canvas.setPointerCapture = () => {} // made-up clicks have no real pointer to capture
+    if (!draw) flat.renderer.render = () => {}
+  }
+
+  const runFrames = (count, seconds = 0.2) => {
+    for (let i = 0; i < count; i++) flat.tick(seconds)
+  }
+
+  const standAt = (room, x, y) => {
+    flat.goTo(room)
+    flat.me.x = x
+    flat.me.y = y
+  }
+
+  const lookAt = (x, y, height) => {
+    const dx = x - flat.me.x
+    const dy = y - flat.me.y
+    flat.me.yaw = Math.atan2(-dx, -dy)
+    flat.me.pitch = Math.atan2(height - EYE_HEIGHT, Math.hypot(dx, dy))
+    runFrames(1)
+    flat.camera.updateMatrixWorld()
+  }
+
+  /** A real click in the middle of the picture, on what you look at. */
+  const clickAhead = () => {
+    for (const type of ['pointerdown', 'pointerup'])
+      canvas.dispatchEvent(
+        new PointerEvent(type, {
+          clientX: innerWidth / 2,
+          clientY: innerHeight / 2,
+          pointerId: 1,
+          pointerType: 'mouse',
+          bubbles: true,
+        }),
+      )
+  }
+
+  /** Every room from its landing spot, four pictures to a row, over the whole window. */
+  const pictureRooms = ({ hour, lamps }) => {
+    const WIDTH = 640
+    const HEIGHT = 380
+    const COLUMNS = 4
+    const rooms = Object.keys(FLAT.scene.rooms)
+
+    const sheet = document.createElement('canvas')
+    sheet.width = WIDTH * COLUMNS
+    sheet.height = HEIGHT * Math.ceil(rooms.length / COLUMNS)
+    sheet.style.cssText =
+      'position:fixed;inset:0;z-index:99;width:100%;height:100%;object-fit:contain;background:#000'
+    const pen = sheet.getContext('2d')
+    pen.fillStyle = '#f0f'
+    pen.font = '20px sans-serif'
+
+    takeOver({ draw: true })
+    for (const room of rooms) flat.flipSwitch(room, lamps)
+    flat.setTime({ year: 2026, month: 12, day: 25, hour })
+    rooms.forEach((room, i) => {
+      const left = (i % COLUMNS) * WIDTH
+      const top = Math.floor(i / COLUMNS) * HEIGHT
+      flat.goTo(room)
+      runFrames(5, 0.5) // let the eyes adjust
+      runFrames(1, 0)
+      pen.drawImage(flat.renderer.domElement, left, top, WIDTH, HEIGHT)
+      pen.fillText(`${room} ${hour}`, left + 10, top + 24)
+    })
+    document.body.append(sheet)
+    return `${rooms.length} rooms`
+  }
+
+  Object.assign(window, { takeOver, runFrames, standAt, lookAt, clickAhead, pictureRooms })
 }

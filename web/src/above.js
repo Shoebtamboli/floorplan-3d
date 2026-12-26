@@ -1,23 +1,27 @@
 // The view from above, with room names and the compass.
+import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { screenPoint } from './main.js'
-import { outside, upper } from './materials.js'
-import { massing } from './model.js'
+import { outside } from './outside.js'
 import {
   $,
   CENTER_X,
   CENTER_Y,
-  HALF_X,
-  HALF_Y,
+  HALF_DEPTH,
+  HALF_WIDTH,
   ROOMS,
-  SIZE,
   camera,
+  ceilings,
+  plan,
+  redraw,
+  redrawShadows,
   renderer,
-  shade,
   state,
-  wake,
+  surroundingBlocks,
 } from './setup.js'
 import { goTo } from './walk.js'
+
+const degrees = (radians) => (radians * 180) / Math.PI
+const radians = (angle) => (angle * Math.PI) / 180
 
 export const orbit = new OrbitControls(camera, renderer.domElement)
 orbit.enabled = false
@@ -25,75 +29,89 @@ orbit.enableDamping = false
 orbit.maxPolarAngle = 1.25
 orbit.minDistance = 5
 orbit.maxDistance = 90
-orbit.addEventListener('change', wake)
-export const tags = {}
-for (const r of ROOMS) {
-  const b = document.createElement('button')
-  b.className = 'tag'
-  b.textContent = r
-  b.onclick = () => goTo(r)
-  $('#tags').append(b)
-  tags[r] = b
+orbit.addEventListener('change', redraw)
+
+// ---------------------------------------------------------------- room names and compass
+
+export const roomTags = {}
+for (const room of ROOMS) {
+  const tag = document.createElement('button')
+  tag.className = 'tag'
+  tag.textContent = room
+  tag.onclick = () => goTo(room)
+  $('#tags').append(tag)
+  roomTags[room] = tag
 }
-// from above, centre the flat between the clock and the room list
-export function frame() {
-  const w = innerWidth,
-    h = innerHeight
-  if (state.mode === 'top' && w > 720 && h > 560) camera.setViewOffset(w, h, -30, 0, w, h)
+
+const winds = ['North', 'East', 'South', 'West'].map((name, i) => {
+  const label = document.createElement('span')
+  label.className = name === 'North' ? 'wind n' : 'wind'
+  label.textContent = name
+  $('#tags').append(label)
+  return { bearing: i * 90, label }
+})
+
+const screenPoint = new THREE.Vector3()
+
+/** Move a label to where a point of the flat is on the screen, at least margin pixels from the sides. */
+function pinLabel(label, x, height, y, margin = -Infinity) {
+  screenPoint.set(x, height, y).project(camera)
+  const across = ((screenPoint.x + 1) / 2) * innerWidth
+  const down = ((1 - screenPoint.y) / 2) * innerHeight
+  const kept = Math.min(innerWidth - margin, Math.max(margin, across))
+  label.style.transform = `translate(-50%,-50%) translate(${kept}px,${down}px)`
+}
+
+export function placeLabels() {
+  for (const room of ROOMS) {
+    const [left, top, right, bottom] = plan.rooms[room][0]
+    pinLabel(roomTags[room], (left + right) / 2, 1.6, (top + bottom) / 2)
+  }
+  // on the plan a bearing points to (-sin, cos) of its angle from the side the flat faces
+  for (const { bearing, label } of winds) {
+    const angle = radians(bearing - state.facing)
+    const x = CENTER_X - Math.sin(angle) * (HALF_WIDTH + 2.3)
+    const y = CENTER_Y + Math.cos(angle) * (HALF_DEPTH + 2.4)
+    pinLabel(label, x, 1.4, y, 24)
+  }
+  const upOnScreen = state.facing + 180 - degrees(orbit.getAzimuthalAngle())
+  $('#rose g').setAttribute('transform', `rotate(${-upOnScreen} 50 50)`)
+}
+
+// ---------------------------------------------------------------- walking or looking from above
+
+const hasSidePanels = () => innerWidth > 720 && innerHeight > 560
+
+/** The part of the picture to show: from above, the flat sits between the clock and the list of rooms. */
+export function frameCamera() {
+  if (state.mode === 'walk') camera.fov = innerWidth < innerHeight ? 78 : 64
+  if (state.mode === 'top' && hasSidePanels())
+    camera.setViewOffset(innerWidth, innerHeight, -30, 0, innerWidth, innerHeight)
   else camera.clearViewOffset()
   camera.updateProjectionMatrix()
 }
-const winds = ['North', 'East', 'South', 'West'].map((n, i) => {
-  const e = document.createElement('span')
-  e.className = 'wind' + (i ? '' : ' n')
-  e.textContent = n
-  $('#tags').append(e)
-  return [i * 90, e]
-})
-export const pin = (e, x, y, z, m = -1e4) => {
-  screenPoint.set(x, y, z).project(camera)
-  e.style.transform = `translate(-50%,-50%) translate(${Math.min(innerWidth - m, Math.max(m, ((screenPoint.x + 1) / 2) * innerWidth))}px,${((1 - screenPoint.y) / 2) * innerHeight}px)`
+
+export function setMode(mode) {
+  const isTop = mode === 'top'
+  state.mode = mode
+  state.room = null // main.js finds it again
+  document.body.classList.toggle('top', isTop)
+  $('#modeBtn').textContent = isTop ? 'Walk inside' : 'View from above'
+  orbit.enabled = isTop
+  outside.group.visible = !isTop
+  for (const mesh of [...ceilings, ...surroundingBlocks]) mesh.visible = !isTop
+
+  if (isTop) lookFromAbove()
+  frameCamera()
+  redrawShadows()
 }
-export function compass() {
-  // bearing b lies towards (-sin, cos)(b - face) on the plan; the dial shows what is up on the screen
-  for (const [b, e] of winds) {
-    const a = ((b - state.face) * Math.PI) / 180
-    pin(e, CENTER_X - Math.sin(a) * (HALF_X + 2.3), 1.4, CENTER_Y + Math.cos(a) * (HALF_Y + 2.4), 24)
-  }
-  $('#rose g').setAttribute(
-    'transform',
-    `rotate(${-(state.face + 180 - (orbit.getAzimuthalAngle() * 180) / Math.PI)} 50 50)`,
-  )
-}
-export function setMode(m) {
-  state.mode = m
-  const top = m === 'top'
-  document.body.classList.toggle('top', top)
-  orbit.enabled = top
-  upper.forEach((o) => {
-    o.visible = !top
-  })
-  outside.visible = !top
-  massing.forEach((o) => {
-    o.visible = !top
-  })
-  shade()
-  $('#modeBtn').textContent = top ? 'Walk inside' : 'View from above'
-  if (top) {
-    orbit.target.set(CENTER_X, 0, CENTER_Y)
-    const k =
-      SIZE *
-      Math.max(
-        1.06,
-        innerWidth > 720 && innerHeight > 560
-          ? (1.42 * innerHeight) / (innerWidth - 580)
-          : 1.42 / camera.aspect,
-      )
-    camera.position.set(CENTER_X, 18.5 * k, CENTER_Y + 4 * k)
-    camera.fov = 45
-    orbit.update()
-  } else camera.fov = innerWidth < innerHeight ? 78 : 64
-  frame()
-  state.here = null
-  wake()
+
+function lookFromAbove() {
+  const flatSize = Math.max(HALF_WIDTH / 7.8, HALF_DEPTH / 5.35)
+  const forScreen = hasSidePanels() ? (1.42 * innerHeight) / (innerWidth - 580) : 1.42 / camera.aspect
+  const distance = flatSize * Math.max(1.06, forScreen)
+  orbit.target.set(CENTER_X, 0, CENTER_Y)
+  camera.position.set(CENTER_X, 18.5 * distance, CENTER_Y + 4 * distance)
+  camera.fov = 45
+  orbit.update()
 }

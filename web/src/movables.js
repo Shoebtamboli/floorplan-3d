@@ -1,88 +1,97 @@
-// Doors, cupboards, the fridge and the televisions.
+// Everything that opens and shuts: room doors, cupboards, wardrobes, the fridge.
 import * as THREE from 'three'
-import { flatGroup, moving, screens } from './materials.js'
-import { plan, state, wake } from './setup.js'
+import { BODY_RADIUS, flatGroup, plan, redraw, redrawShadows } from './setup.js'
 
-// Each is a group turning about its hinge (or sliding). t: 0 = as built, 1 = the other state.
-const bearing = (v) => Math.atan2(-v[1], v[0]),
-  norm = (a) => Math.atan2(Math.sin(a), Math.cos(a))
-function movable(id, o) {
-  const g = new THREE.Group()
-  g.position.set(o.hinge[0], 0, o.hinge[1])
-  flatGroup.add(g)
-  return (moving[id] = { id, g, t: 0, to: 0, speed: 1.5, ...o })
+const angleOf = ([x, y]) => Math.atan2(-y, x)
+const shortestTurn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle))
+const startsSlowly = (moved) => moved * (2 - moved)
+
+/** id -> one door. moved: 0 = as Blender built it, 1 = the other state, target = where it is heading. */
+export const movables = {}
+
+function addMovable(spec, turn, isDoor) {
+  const group = new THREE.Group()
+  group.position.set(spec.hinge[0], 0, spec.hinge[1])
+  flatGroup.add(group)
+  movables[spec.id] = { ...spec, width: spec.w, group, isDoor, turn, moved: 0, target: 0 }
 }
-for (const d of plan.doors)
-  movable(d.id, { ...d, door: true, turn: norm(bearing(d.closed) - bearing(d.open)) }) // built open
-plan.openers.forEach((o) =>
-  movable(o.id, {
-    ...o,
-    turn:
-      o.kind === 'hinge'
-        ? norm(bearing(o.out) - bearing(o.along)) * (plan.types[o.room] === 'kitchen' ? 1.15 : 0.97)
-        : 0,
-  }),
-) // built closed
-export const openness = (m) => (m.door ? 1 - m.t : m.t)
-export function pose(m) {
-  if (m.kind === 'slide')
-    m.g.position.set(
-      m.hinge[0] + m.along[0] * m.w * 0.95 * m.t,
-      0,
-      m.hinge[1] + m.along[1] * m.w * 0.95 * m.t,
-    )
-  else m.g.rotation.y = m.turn * m.t * (2 - m.t)
+
+// Room doors are built open.
+for (const door of plan.doors) addMovable(door, shortestTurn(angleOf(door.closed) - angleOf(door.open)), true)
+
+// Cupboards are built shut. Kitchen ones open a little wider than a right angle.
+for (const opener of plan.openers) {
+  const wide = plan.types[opener.room] === 'kitchen' ? 1.15 : 0.97
+  const quarter = shortestTurn(angleOf(opener.out) - angleOf(opener.along))
+  addMovable(opener, opener.kind === 'hinge' ? quarter * wide : 0, false)
 }
-export function leafLine(m, t = m.t) {
-  const a = bearing(m.open) + m.turn * t * (2 - t)
-  return [m.hinge[0], m.hinge[1], m.hinge[0] + Math.cos(a) * m.w, m.hinge[1] - Math.sin(a) * m.w]
+
+/** 0 shut, 1 open. */
+export const openness = (movable) => (movable.isDoor ? 1 - movable.moved : movable.moved)
+
+const doorsBetween = {}
+for (const { id, rooms } of plan.doors) {
+  const [first, second] = rooms
+  if (!first || !second) continue
+  doorsBetween[`${first}|${second}`] = movables[id]
+  doorsBetween[`${second}|${first}`] = movables[id]
 }
-export function use(id, open = openness(moving[id]) < 0.5) {
-  const m = moving[id]
-  m.to = m.door ? (open ? 0 : 1) : open ? 1 : 0
-  if (m.kind === 'slide' && open) {
-    const n = +id.match(/\d+$/)[0],
-      mate = moving[id.replace(/\d+$/, n % 2 ? n + 1 : n - 1)]
-    if (mate) mate.to = 0
+export const doorBetween = (room, otherRoom) => doorsBetween[`${room}|${otherRoom}`]
+
+/** Open or shut something; without a second value it changes to the other state. */
+export function openOrShut(id, open = openness(movables[id]) < 0.5) {
+  const movable = movables[id]
+  movable.target = open === movable.isDoor ? 0 : 1
+  if (movable.kind === 'slide' && open) {
+    const other = slidingPartner(id)
+    if (other) other.target = 0
   }
-  wake()
+  redraw()
 }
-export function tellyOn(room, v = !screens[room].visible) {
-  screens[room].visible = v
-  wake()
+
+/** Sliding doors come in pairs, 1 with 2 and 3 with 4. Two open at once would leave nothing to see. */
+function slidingPartner(id) {
+  const number = Number(id.match(/\d+$/)[0])
+  const partner = number % 2 ? number + 1 : number - 1
+  return movables[id.replace(/\d+$/, partner)]
 }
-export function picture() {
-  // what the televisions show: a quiet painted coast
-  const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 288
-  const x = c.getContext('2d'),
-    g = x.createLinearGradient(0, 0, 0, 180)
-  g.addColorStop(0, '#24507e')
-  g.addColorStop(0.7, '#e9a56b')
-  g.addColorStop(1, '#f6d9a4')
-  x.fillStyle = g
-  x.fillRect(0, 0, 512, 288)
-  x.fillStyle = '#fff0c9'
-  x.beginPath()
-  x.arc(330, 150, 20, 0, 7)
-  x.fill()
-  const w = x.createLinearGradient(0, 178, 0, 288)
-  w.addColorStop(0, '#c98a5e')
-  w.addColorStop(1, '#173a55')
-  x.fillStyle = w
-  x.fillRect(0, 178, 512, 110)
-  x.fillStyle = 'rgba(255,236,190,.55)'
-  for (let i = 0; i < 26; i++) x.fillRect(330 - 4 - i * 1.4 + ((i * 37) % 23), 182 + i * 4, 16 + i * 2, 1.6)
-  x.fillStyle = '#1c2c3b'
-  x.beginPath()
-  x.moveTo(0, 180)
-  x.lineTo(60, 128)
-  x.lineTo(120, 160)
-  x.lineTo(170, 140)
-  x.lineTo(235, 180)
-  x.fill()
-  const t = new THREE.CanvasTexture(c)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
+
+export function placeMovable({ kind, group, hinge, along, width, turn, moved }) {
+  if (kind === 'slide') {
+    const distance = width * 0.95 * moved
+    group.position.set(hinge[0] + along[0] * distance, 0, hinge[1] + along[1] * distance)
+  } else {
+    group.rotation.y = turn * startsSlowly(moved)
+  }
+}
+
+/** How far is a point from the leaf of a door? Also gives the way from the leaf to the point. */
+export function awayFromDoor(door, x, y, moved = door.moved) {
+  const [hingeX, hingeY] = door.hinge
+  const angle = angleOf(door.open) + door.turn * startsSlowly(moved)
+  const leafX = Math.cos(angle) * door.width
+  const leafY = -Math.sin(angle) * door.width
+  const along = ((x - hingeX) * leafX + (y - hingeY) * leafY) / (leafX * leafX + leafY * leafY)
+  const nearest = Math.min(1, Math.max(0, along))
+  const dx = x - hingeX - leafX * nearest
+  const dy = y - hingeY - leafY * nearest
+  return { dx, dy, distance: Math.hypot(dx, dy) }
+}
+
+/** One frame of movement. A room door waits while the person stands in its way. */
+export function moveMovables(seconds, person) {
+  for (const movable of Object.values(movables)) {
+    const { moved, target, isDoor } = movable
+    if (moved === target) continue
+    const next = moved + Math.sign(target - moved) * Math.min(Math.abs(target - moved), seconds * 1.5)
+    const isBlocked =
+      isDoor && person && awayFromDoor(movable, person.x, person.y, next).distance < BODY_RADIUS + 0.02
+    if (isBlocked) {
+      redraw()
+      continue
+    }
+    movable.moved = next
+    placeMovable(movable)
+    redrawShadows()
+  }
 }

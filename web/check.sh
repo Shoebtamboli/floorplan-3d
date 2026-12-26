@@ -1,8 +1,47 @@
 #!/bin/bash
-# Test <project>/flat.html in a hidden Chrome: FLAT=<project folder> bash check.sh   (writes shots/night.png day.png top.png phone.png)
-cd "$(dirname "$0")"; export FLAT="$(cd "$FLAT" && pwd)"; O="$FLAT/shots"; mkdir -p "$O"; n=$(node -p "Math.ceil(Object.keys(JSON.parse(require('fs').readFileSync(process.env.FLAT+'/scene.json')).rooms).length/4)*380")
-t(){ echo "$1: $(node hidden.mjs "$2" "$3" $4 $5 2>&1 | tr '\n' ' ')"; }
-node reach.mjs | grep -vE "^reach"; node sun.test.mjs | tail -1
-t switches tests/switches.js "" 1280 760 & t walls tests/walls.js "" 1280 760 & wait
-t openers tests/openers.js "" 1280 760; t top tests/top.js "$O/top.png" 1280 760 & t phone tests/phone.js "$O/phone.png" 390 844 & wait
-for x in "night 20 1" "day 11 0"; do set -- $x; { cat tests/lib.js; sed "s/HOUR/$2/;s/LAMPS/$3/;1d" tests/rooms.js; } > "$O/$1.js"; t "$1" "$O/$1.js" "$O/$1.png" 2560 $n; done
+#
+# Test <project>/flat.html in a hidden Chrome.
+#
+#   FLAT=<project folder> bash check.sh
+#
+# Every line must say pass:true and "page errors: none". Pictures land in <project>/shots:
+# night.png, day.png, top.png and phone.png.
+
+cd "$(dirname "$0")" || exit 1
+FLAT="$(cd "$FLAT" && pwd)" || exit 1
+export FLAT
+SHOTS="$FLAT/shots"
+mkdir -p "$SHOTS"
+
+DESKTOP="1280 760"
+PHONE="390 844"
+
+run_test() { # name, script, picture or "", width, height
+  local answer
+  answer=$(node hidden.mjs "$2" "$3" "$4" "$5" 2>&1 | tr '\n' ' ')
+  echo "$1: $answer"
+}
+
+# Four pictures of 380 pixels next to each other, as many rows as the rooms need.
+sheet_height=$(node -p "
+  const rooms = Object.keys(JSON.parse(require('fs').readFileSync('$FLAT/scene.json')).rooms)
+  Math.ceil(rooms.length / 4) * 380
+")
+
+node reach.mjs | grep -v "^reach"
+node sun.test.mjs | tail -1
+
+# Two at a time: more would slow each other down.
+# shellcheck disable=SC2086
+{
+  run_test switches tests/switches.js "" $DESKTOP &
+  run_test walls tests/walls.js "" $DESKTOP &
+  wait
+  run_test controls tests/controls.js "" $DESKTOP
+  run_test openers tests/openers.js "" $DESKTOP # alone: it measures the speed
+  run_test top tests/top.js "$SHOTS/top.png" $DESKTOP &
+  run_test phone tests/phone.js "$SHOTS/phone.png" $PHONE &
+  wait
+}
+run_test night tests/night.js "$SHOTS/night.png" 2560 "$sheet_height"
+run_test day tests/day.js "$SHOTS/day.png" 2560 "$sheet_height"

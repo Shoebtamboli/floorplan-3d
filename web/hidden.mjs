@@ -1,101 +1,140 @@
-// Runs the page in a hidden Chrome of its own: node hidden.mjs script.js out.png [w h]. Prints what the script returns.
+// Run a script in the page, in a hidden Chrome of its own, and print what the script returns.
+//
+//   FLAT=<project folder> node hidden.mjs script.js [picture.png] [width] [height]
+//
+// tests/lib.js is loaded first. PAGE=<address> opens another page than flat.html.
 import { spawn } from 'child_process'
 import fs from 'fs'
 import os from 'os'
-const CHROME = [
-  process.env.CHROME,
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/google-chrome-stable',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser',
-].find((p) => p && fs.existsSync(p))
-if (!CHROME) {
+
+const [, , script, picture, width = 1280, height = 760] = process.argv
+const PAGE = process.env.PAGE || `file://${process.env.FLAT}/flat.html`
+const HELPERS = new URL('tests/lib.js', import.meta.url)
+const PORT = 9300 + Math.floor(Math.random() * 500)
+const TIME_LIMIT = 100_000 // milliseconds
+
+const wait = (milliseconds) => new Promise((done) => setTimeout(done, milliseconds))
+
+function findChrome() {
+  const places = [
+    process.env.CHROME,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ]
+  const chrome = places.find((place) => place && fs.existsSync(place))
+  if (chrome) return chrome
   console.log('No Chrome found: set CHROME to its path')
   process.exit(1)
 }
-const [, , js, out, w = 1280, h = 760] = process.argv,
-  dir = fs.mkdtempSync(os.tmpdir() + '/flat-'),
-  port = 9300 + Math.floor(Math.random() * 500),
-  wait = (t) => new Promise((r) => setTimeout(r, t))
-const c = spawn(
-  CHROME,
-  [
+
+function startChrome(profile) {
+  const options = [
     '--headless=new',
-    `--remote-debugging-port=${port}`,
-    `--user-data-dir=${dir}`,
-    `--window-size=${w},${h}`,
-    ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []),
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${profile}`,
+    `--window-size=${width},${height}`,
     '--no-first-run',
     '--hide-scrollbars',
-    process.env.PAGE || 'file://' + process.env.FLAT + '/flat.html',
-  ],
-  { stdio: 'ignore' },
-)
-const kill = setTimeout(() => {
-  console.log('TIMEOUT')
-  c.kill()
-  process.exit(1)
-}, 100e3)
-try {
-  let t
-  for (let i = 0; i < 60 && !t; i++) {
+  ]
+  if (process.platform === 'darwin') options.push('--use-angle=metal')
+  return spawn(findChrome(), [...options, PAGE], { stdio: 'ignore' })
+}
+
+/** The address at which Chrome takes commands for the page, once it is up. */
+async function findPage() {
+  for (let i = 0; i < 60; i++) {
     await wait(250)
     try {
-      t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((p) => p.type === 'page')
-    } catch {}
+      const answer = await fetch(`http://127.0.0.1:${PORT}/json`)
+      const page = (await answer.json()).find(({ type }) => type === 'page')
+      if (page) return page.webSocketDebuggerUrl
+    } catch {} // not up yet
   }
-  const ws = new WebSocket(t.webSocketDebuggerUrl)
-  await new Promise((r) => {
-    ws.onopen = r
+  throw new Error('Chrome did not start')
+}
+
+/** -> { send(method, params), errors }. errors fills up with what goes wrong in the page. */
+async function connect(address) {
+  const socket = new WebSocket(address)
+  await new Promise((opened, failed) => {
+    socket.onopen = opened
+    socket.onerror = failed
   })
-  let id = 0
-  const wq = new Map(),
-    log = []
-  ws.onmessage = (m) => {
-    const d = JSON.parse(m.data)
-    if (d.id) wq.get(d.id)(d.result || d.error)
-    else if (d.method === 'Runtime.exceptionThrown')
-      log.push(d.params.exceptionDetails.exception?.description?.slice(0, 300))
-    else if (d.method === 'Runtime.consoleAPICalled' && /error|warn/.test(d.params.type))
-      log.push(
-        d.params.args
-          .map((a) => a.value)
-          .join(' ')
-          .slice(0, 300),
-      )
+
+  const errors = []
+  const waiting = new Map() // number of a command -> who waits for its answer
+  let count = 0
+
+  socket.onmessage = ({ data }) => {
+    const { id, result, error, method, params } = JSON.parse(data)
+    if (id) {
+      waiting.get(id)(result || error)
+      waiting.delete(id)
+    } else if (method === 'Runtime.exceptionThrown') {
+      errors.push(params.exceptionDetails.exception?.description?.slice(0, 300))
+    } else if (method === 'Runtime.consoleAPICalled' && /error|warn/.test(params.type)) {
+      const words = params.args.map(({ value }) => value)
+      errors.push(words.join(' ').slice(0, 300))
+    }
   }
-  const send = (method, params = {}) =>
-    new Promise((r) => {
-      wq.set(++id, r)
-      ws.send(JSON.stringify({ id, method, params }))
-    })
+
+  function send(method, params = {}) {
+    count++
+    socket.send(JSON.stringify({ id: count, method, params }))
+    return new Promise((answered) => waiting.set(count, answered))
+  }
+  return { send, errors }
+}
+
+async function runInPage({ send, errors }) {
+  async function evaluate(expression) {
+    const answer = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+    if (answer.exceptionDetails) return `THROW ${answer.exceptionDetails.exception?.description}`
+    return answer.result?.value
+  }
+
+  const isPhone = Number(width) < 700
   await send('Runtime.enable')
   await send('Emulation.setDeviceMetricsOverride', {
-    width: +w,
-    height: +h,
+    width: Number(width),
+    height: Number(height),
     deviceScaleFactor: 1,
-    mobile: +w < 700,
+    mobile: isPhone,
   })
-  if (+w < 700) await send('Emulation.setTouchEmulationEnabled', { enabled: true })
-  const ev = async (e) => {
-    const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true })
-    return r.exceptionDetails ? 'THROW ' + r.exceptionDetails.exception?.description : r.result?.value
-  }
-  for (let i = 0; i < 120 && (await ev('document.body?.className?.includes("ready")')) !== true; i++)
+  if (isPhone) await send('Emulation.setTouchEmulationEnabled', { enabled: true })
+
+  for (let i = 0; i < 120; i++) {
+    if (await evaluate('document.body?.classList.contains("ready")')) break
     await wait(250)
+  }
   await wait(700)
-  console.log(await ev(fs.readFileSync(js, 'utf8')))
+
+  await evaluate(fs.readFileSync(HELPERS, 'utf8'))
+  console.log(await evaluate(fs.readFileSync(script, 'utf8')))
   await wait(300)
-  if (out)
-    fs.writeFileSync(
-      out,
-      Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
-    )
-  console.log('page errors:', log.length ? log : 'none')
+  if (picture) {
+    const { data } = await send('Page.captureScreenshot', { format: 'png' })
+    fs.writeFileSync(picture, Buffer.from(data, 'base64'))
+  }
+  console.log('page errors:', errors.length ? errors : 'none')
+}
+
+const profile = fs.mkdtempSync(`${os.tmpdir()}/flat-`)
+const chrome = startChrome(profile)
+const timer = setTimeout(() => {
+  console.log('TIMEOUT')
+  chrome.kill()
+  process.exit(1)
+}, TIME_LIMIT)
+
+try {
+  await runInPage(await connect(await findPage()))
 } finally {
-  clearTimeout(kill)
-  c.kill()
+  clearTimeout(timer)
+  chrome.kill()
   await wait(400)
-  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 })
+  fs.rmSync(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 })
 }

@@ -1,50 +1,72 @@
-// Flood fill with the page's own body radius: which rooms can you walk to from the front door?
+// Which rooms can you walk to from the front door? Needs only scene.json, no page.
+//
+//   FLAT=<project folder> node reach.mjs
+//
+// Fills the floor with small cells, starting at the landing spot of the entry.
 import fs from 'fs'
-const S = JSON.parse(fs.readFileSync(process.env.FLAT + '/scene.json')),
-  R = 0.17,
-  START = S.start
-const ok = (x, y) =>
-  S.col.every(([a, b, c, d]) => {
-    const dx = x - Math.min(Math.max(x, a), c),
-      dy = y - Math.min(Math.max(y, b), d)
-    return dx * dx + dy * dy >= R * R - 1e-9
-  })
-const room = (x, y) =>
-  Object.keys(S.rooms).find((n) => S.rooms[n].some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]))
-for (const [n, [x, y]] of Object.entries(START))
-  if (!ok(x, y) || room(x, y) !== n)
-    console.log(
-      'START blocked',
-      n,
-      room(x, y),
-      S.col.filter(([a, b, c, d]) => x > a - R && x < c + R && y > b - R && y < d + R),
-    )
-const h = 0.03,
-  key = (i, j) => i + ',' + j,
-  q = [[Math.round(START[S.entry][0] / h), Math.round(START[S.entry][1] / h)]],
-  seen = new Set([key(...q[0])]),
-  area = {}
-while (q.length) {
-  const [i, j] = q.pop(),
-    r = room(i * h, j * h)
-  if (r) area[r] = (area[r] || 0) + h * h
-  for (const [a, b] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ]) {
-    const k = key(i + a, j + b)
-    if (!seen.has(k) && Math.abs(i * h) < 30 && Math.abs(j * h) < 30 && ok((i + a) * h, (j + b) * h)) {
-      seen.add(k)
-      q.push([i + a, j + b])
-    }
+
+const scene = JSON.parse(fs.readFileSync(`${process.env.FLAT}/scene.json`))
+const BODY_RADIUS = 0.17 // as in src/setup.js
+const CELL = 0.03 // metres
+const FARTHEST = 30
+
+const isTooClose = ([left, top, right, bottom], x, y) => {
+  const dx = x - Math.min(Math.max(x, left), right)
+  const dy = y - Math.min(Math.max(y, top), bottom)
+  return dx * dx + dy * dy < BODY_RADIUS * BODY_RADIUS - 1e-9
+}
+const blocksAt = (x, y) => scene.col.filter((block) => isTooClose(block, x, y))
+const isFree = (x, y) => !scene.col.some((block) => isTooClose(block, x, y))
+
+const roomNames = Object.keys(scene.rooms)
+const isInside = ([left, top, right, bottom], x, y) => x >= left && x <= right && y >= top && y <= bottom
+const roomAt = (x, y) => roomNames.find((name) => scene.rooms[name].some((part) => isInside(part, x, y)))
+
+function checkLandingSpots() {
+  for (const [name, [x, y]] of Object.entries(scene.start)) {
+    if (isFree(x, y) && roomAt(x, y) === name) continue
+    console.log('START blocked', name, roomAt(x, y), blocksAt(x, y))
   }
 }
-for (const n in S.rooms)
-  console.log((area[n] ? 'reach ' : 'BLOCKED ') + n, (area[n] || 0).toFixed(1), 'm2 walkable')
-const out = [...seen].filter((k) => {
-  const [i, j] = k.split(',').map(Number)
-  return i * h < S.box[0] - 0.1 || i * h > S.box[2] + 0.1 || j * h < S.box[1] - 0.1 || j * h > S.box[3] + 0.1
-}).length
-console.log('cells outside the flat:', out)
+
+/** Every cell the body can get to, as [column, row]. */
+function reachableCells() {
+  const [startX, startY] = scene.start[scene.entry]
+  const start = [Math.round(startX / CELL), Math.round(startY / CELL)]
+  const reached = new Map([[start.join(), start]])
+  const toVisit = [start]
+  while (toVisit.length) {
+    const [column, row] = toVisit.pop()
+    const around = [
+      [column + 1, row],
+      [column - 1, row],
+      [column, row + 1],
+      [column, row - 1],
+    ]
+    for (const cell of around) {
+      const [x, y] = [cell[0] * CELL, cell[1] * CELL]
+      const isFar = Math.abs(x) > FARTHEST || Math.abs(y) > FARTHEST
+      if (isFar || reached.has(cell.join()) || !isFree(x, y)) continue
+      reached.set(cell.join(), cell)
+      toVisit.push(cell)
+    }
+  }
+  return [...reached.values()]
+}
+
+checkLandingSpots()
+
+const area = Object.fromEntries(roomNames.map((name) => [name, 0]))
+const [left, top, right, bottom] = scene.box
+const withMargin = [left - 0.1, top - 0.1, right + 0.1, bottom + 0.1]
+let outside = 0
+for (const [column, row] of reachableCells()) {
+  const [x, y] = [column * CELL, row * CELL]
+  const room = roomAt(x, y)
+  if (room) area[room] += CELL * CELL
+  if (!isInside(withMargin, x, y)) outside++
+}
+
+for (const name of roomNames)
+  console.log(area[name] ? 'reach' : 'BLOCKED', name, area[name].toFixed(1), 'm2 walkable')
+console.log('cells outside the flat:', outside)

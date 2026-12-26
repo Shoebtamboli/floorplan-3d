@@ -1,99 +1,119 @@
-// Cupboards, fridge and televisions by a real click; lights at dusk; the sun comes from the right side; speed.
-;(async () => {
-  const F = flat,
-    S = FLAT.scene,
-    o = {},
-    cv = document.querySelector('#view')
-  F.renderer.setAnimationLoop(null)
-  const draw = F.renderer.render.bind(F.renderer)
-  F.renderer.render = () => {}
-  cv.setPointerCapture = () => {}
-  const go = (n, d = 0.2) => {
-    for (let i = 0; i < n; i++) F.tick(d)
+// Cupboards and the fridge by a real click, televisions, lamps at dusk, the side the sun comes from, and speed.
+;(() => {
+  const { scene } = FLAT
+  const { renderer, televisions, movables, day } = flat
+  const $ = (selector) => document.querySelector(selector)
+  const drawPicture = renderer.render.bind(renderer)
+  takeOver({ draw: false })
+
+  // ---------------------------------------------------------------- cupboards and fridge
+
+  function heightsToTry(id) {
+    if (/freezer/i.test(id)) return [1.45]
+    if (/fridge/i.test(id)) return [0.8]
+    return [1.4, 1.9]
   }
-  const click = () => {
-    for (const t of ['pointerdown', 'pointerup'])
-      cv.dispatchEvent(
-        new PointerEvent(t, {
-          clientX: innerWidth / 2,
-          clientY: innerHeight / 2,
-          pointerId: 1,
-          pointerType: 'mouse',
-          bubbles: true,
-          button: 0,
-        }),
-      )
-  }
-  const bad = []
-  for (const q of S.openers) {
-    const fr = /fridge|freezer/i.test(q.id),
-      c = [q.hinge[0] + (q.along[0] * q.w) / 2, q.hinge[1] + (q.along[1] * q.w) / 2]
-    let ok = 0
-    for (const z of fr ? [/freezer/i.test(q.id) ? 1.45 : 0.8] : [1.4, 1.9])
-      for (const d of [0.75, 1, 0.6, 1.3, 0.5, 0.4])
-        for (const k of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
-          const x = c[0] + q.out[0] * d + q.along[0] * k,
-            y = c[1] + q.out[1] * d + q.along[1] * k
-          if (ok || !F.free(x, y)) continue
-          F.goTo(q.room)
-          F.me.x = x
-          F.me.y = y
-          const m = F.moving[q.id],
-            t = m.to
-          F.me.yaw = Math.atan2(-(c[0] - x), -(c[1] - y))
-          F.me.pitch = Math.atan2(z - 1.52, Math.hypot(c[0] - x, c[1] - y))
-          go(1)
-          F.camera.updateMatrixWorld()
-          click()
-          if (m.to !== t) {
-            go(6)
-            const op = m.t
-            F.use(q.id, false)
-            go(6)
-            ok = op === 1 && m.t === 0
-          }
+
+  /** Does a click open it, from somewhere in front of it, and does it shut again? */
+  function openerWorks({ id, room, hinge, along, out, w: width }) {
+    const opener = movables[id]
+    const middleX = hinge[0] + (along[0] * width) / 2
+    const middleY = hinge[1] + (along[1] * width) / 2
+    for (const height of heightsToTry(id))
+      for (const distance of [0.75, 1, 0.6, 1.3, 0.5, 0.4])
+        for (const aside of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2]) {
+          const x = middleX + out[0] * distance + along[0] * aside
+          const y = middleY + out[1] * distance + along[1] * aside
+          if (!flat.isFree(x, y)) continue
+
+          const before = opener.target
+          standAt(room, x, y)
+          lookAt(middleX, middleY, height)
+          clickAhead()
+          if (opener.target === before) continue
+          runFrames(6)
+          const didOpen = opener.moved === 1
+          flat.openOrShut(id, false)
+          runFrames(6)
+          if (didOpen && opener.moved === 0) return true
         }
-    if (!ok) bad.push(q.id)
+    return false
   }
-  o.openers = S.openers.length
-  o.openersFailed = bad
-  o.tvs = Object.keys(F.screens)
-  for (const r in F.screens) F.tellyOn(r)
-  o.tvOn = Object.values(F.screens).every((s) => s.visible)
-  for (const r in F.screens) F.tellyOn(r)
-  document.querySelector('#allOff').click()
-  document.querySelector('#auto').checked = true
-  F.setTime({ y: 2026, m: 12, d: 25, h: 15 })
-  F.setTime({ h: 20 })
-  const a = Object.values(F.on).filter(Boolean).length
-  F.setTime({ h: 12 })
-  const b = Object.values(F.on).filter(Boolean).length
-  o.dusk = a === Object.keys(S.rooms).length && b === 0
-  document.querySelector('#auto').checked = false
-  // the sun, turned into plan directions, must agree with its own bearing for the direction shown in the menu
-  F.setTime({ h: 9 })
-  const face = +document.querySelector('#face').value + S.faces.off,
-    want = ((F.day.az - face) * Math.PI) / 180
-  o.sunRight =
-    Math.abs(F.day.dir.x / Math.cos((F.day.el * Math.PI) / 180) + Math.sin(want)) < 0.01 &&
-    Math.abs(F.day.dir.z / Math.cos((F.day.el * Math.PI) / 180) - Math.cos(want)) < 0.01
-  F.renderer.render = draw
-  const g = F.renderer.getContext(),
-    px = new Uint8Array(4)
-  F.goTo(S.entry)
-  go(3)
-  const run = (n) => {
-    for (let i = 0; i < n; i++) {
-      F.me.yaw += 0.2
-      F.flip(S.entry)
-      F.tick(0.016)
+
+  // ---------------------------------------------------------------- televisions
+
+  function televisionsWork() {
+    const rooms = Object.keys(televisions)
+    for (const room of rooms) flat.switchTelevision(room)
+    const allShow = rooms.every((room) => televisions[room].visible)
+    for (const room of rooms) flat.switchTelevision(room)
+    return allShow && rooms.every((room) => !televisions[room].visible)
+  }
+
+  // ---------------------------------------------------------------- the clock
+
+  const lampsOn = () => Object.values(flat.isOn).filter(Boolean).length
+
+  function duskWorks() {
+    $('#allOff').click()
+    $('#auto').checked = true
+    flat.setTime({ year: 2026, month: 12, day: 25, hour: 15 })
+    flat.setTime({ hour: 20 })
+    const atNight = lampsOn()
+    flat.setTime({ hour: 12 })
+    const atNoon = lampsOn()
+    $('#auto').checked = false
+    return atNight === Object.keys(scene.rooms).length && atNoon === 0
+  }
+
+  /** The sun on the plan must agree with its compass bearing and the direction shown in the menu. */
+  function sunIsOnTheRightSide() {
+    flat.setTime({ hour: 9 })
+    const facing = Number($('#face').value) + scene.faces.off
+    const angle = ((day.bearing - facing) * Math.PI) / 180
+    const flatLength = Math.cos((day.height * Math.PI) / 180)
+    const { x, z } = day.sunDirection.value
+    return (
+      Math.abs(x / flatLength + Math.sin(angle)) < 0.01 && Math.abs(z / flatLength - Math.cos(angle)) < 0.01
+    )
+  }
+
+  // ---------------------------------------------------------------- speed
+
+  function drawFrames(count) {
+    for (let i = 0; i < count; i++) {
+      flat.me.yaw += 0.2
+      flat.flipSwitch(scene.entry)
+      flat.tick(0.016)
     }
-    g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, px)
+    // reading a pixel waits until the graphics card is done
+    const gl = renderer.getContext()
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
   }
-  run(31)
-  const t = performance.now()
-  run(31)
-  o.msPerFrame = +((performance.now() - t) / 31).toFixed(1)
-  o.pass = !bad.length && o.tvOn && o.dusk && o.sunRight
-  return JSON.stringify(o)
+
+  function millisecondsPerFrame() {
+    const FRAMES = 31
+    renderer.render = drawPicture
+    flat.goTo(scene.entry)
+    runFrames(3)
+    drawFrames(FRAMES) // to warm up
+    const start = performance.now()
+    drawFrames(FRAMES)
+    return Number(((performance.now() - start) / FRAMES).toFixed(1))
+  }
+
+  const openersFailed = scene.openers.filter((opener) => !openerWorks(opener)).map(({ id }) => id)
+  const tvOn = televisionsWork()
+  const dusk = duskWorks()
+  const sunRight = sunIsOnTheRightSide()
+  return JSON.stringify({
+    pass: !openersFailed.length && tvOn && dusk && sunRight,
+    openers: scene.openers.length,
+    openersFailed,
+    tvs: Object.keys(televisions),
+    tvOn,
+    dusk,
+    sunRight,
+    msPerFrame: millisecondsPerFrame(),
+  })
 })()

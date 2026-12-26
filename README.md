@@ -91,9 +91,22 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | `page/links.py` | which rooms share light |
 | `page/lightmaps.py`, `page/model.py` | the light maps and the model file |
 
-`web/src/` is the page: `setup.js` (renderer and shared state), `materials.js` (surfaces and light), `model.js` (loading),
-`movables.js` (doors and cupboards), `walk.js`, `above.js` (view from above), `input.js`, `panel.js`, `clock.js`,
-`daylight.js` and `sun.mjs` (sky and sun), and `main.js` (what happens in one frame).
+`web/src/` is the page:
+
+| File | What it does |
+|---|---|
+| `main.js` | starts the page and runs it frame by frame |
+| `setup.js` | the flat's data, the renderer, and what all files share |
+| `model.js` | turns the packed model into meshes |
+| `materials.js`, `textures.js` | how every surface looks |
+| `light.js` | adds up the light of all switches on a surface |
+| `floor-reflection.js` | polished floors |
+| `daylight.js`, `sun.mjs`, `outside.js` | daylight; where the sun stands; sky and town |
+| `movables.js`, `television.js` | doors, cupboards and fridge; the TV picture |
+| `walk.js`, `above.js` | walking inside; the view from above |
+| `input.js`, `panel.js`, `clock.js` | mouse, touch and keys; the list of switches; date and time |
+
+`web/tests/` holds one file per test; `web/check.sh` runs them all.
 
 To try it without a plan of your own, ask the agent to build `examples/2bhk`.
 
