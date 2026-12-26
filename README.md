@@ -3,6 +3,8 @@
 Give your coding agent the floor plan of a flat. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
+**[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK in your browser, nothing to install.
+
 [![From a floor plan to a flat you can walk through](docs/walkthrough.gif)](docs/walkthrough.mp4)
 
 [Watch the whole video](docs/walkthrough.mp4) (41 seconds): a 2, a 3 and a 4 BHK, all made from their plans.
@@ -37,7 +39,7 @@ Poly Haven, kept in `~/.blueprint`. Later, `npx skills update` brings new versio
 Clone the repo into the skills folder of your agent, for Claude Code:
 
 ```bash
-git clone https://github.com/Shoebtamboli/floorplan-3d ~/.claude/skills/floorplan-3d
+git clone --depth 1 https://github.com/Shoebtamboli/floorplan-3d ~/.claude/skills/floorplan-3d
 ```
 
 For Codex use `~/.codex/skills/floorplan-3d`. For any other agent, clone it anywhere and tell the agent to read `SKILL.md`
