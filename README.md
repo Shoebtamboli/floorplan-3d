@@ -46,7 +46,7 @@ Start a new session in an empty folder, attach your plan and say:
 
 1. The agent reads the plan and **draws it back to you**. Check the sizes; everything after depends on them.
 2. It furnishes the rooms and shows you quick pictures. Say what to change.
-3. It calculates the light. This is the slow part: about 15 to 20 minutes for a 2 BHK on an Apple M3, more for a larger flat or a slower machine.
+3. It calculates the light. This is the slow part: about 15 to 20 minutes on an Apple M3 for a 2, 3 or 4 BHK, more on a slower machine.
 4. It builds `flat.html`, tests it and opens it.
 
 A plan with printed room sizes works best. Without them, every size is an estimate.

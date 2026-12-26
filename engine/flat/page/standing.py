@@ -129,6 +129,25 @@ class Floor:
         i, j = self.reachable_points.T
         return float(np.hypot(self.x[i, j] - x, self.y[i, j] - y).min())
 
+    def is_behind_door(self, x, y, room):
+        """Does an open door hide this wall point from most places in the room within 1.5 m?"""
+        i, j = self.reachable_points.T
+        from_x, from_y = self.x[i, j], self.y[i, j]
+        near = np.hypot(from_x - x, from_y - y) < 1.5
+        in_room = np.zeros(len(near), bool)
+        for x0, y0, x1, y1 in ROOMS[room]:
+            in_room |= (from_x > x0) & (from_x < x1) & (from_y > y0) & (from_y < y1)
+        from_x, from_y = from_x[near & in_room, None], from_y[near & in_room, None]
+        if not len(from_x):
+            return True
+        steps = np.linspace(0, 1, 60)
+        line_x, line_y = x + (from_x - x) * steps, y + (from_y - y) * steps
+        hidden = np.zeros(len(from_x), bool)
+        for x0, y0, x1, y1 in OPEN_LEAF.values():
+            inside = (line_x > x0 - 0.02) & (line_x < x1 + 0.02) & (line_y > y0 - 0.02) & (line_y < y1 + 0.02)
+            hidden |= inside.any(axis=1)
+        return hidden.mean() > 0.5
+
     def view(self, x, y, target):
         """How much of a room you see: mean clear depth over a 70 degree fan, up to 4 m.
 
@@ -225,7 +244,7 @@ def find_switch_place(room, parts, floor):
     ]
     best = None
     for face, x, y in points_along_walls(room):
-        if not switch_fits(face, x, y, parts, floor):
+        if not switch_fits(room, face, x, y, parts, floor):
             continue
         # 20 cm from the nearest way in is just right
         score = min((abs(distance_to_rect(x, y, rect) - 0.2) for rect in ways_in), default=0)
@@ -247,7 +266,7 @@ def points_along_walls(room):
                 yield (face, t, line) if along_x else (face, line, t)
 
 
-def switch_fits(face, x, y, parts, floor):
+def switch_fits(room, face, x, y, parts, floor):
     dx, dy = DIRECTION[face]
     along_x = dx == 0
     for shift in (-0.08, 0, 0.08):
@@ -260,7 +279,9 @@ def switch_fits(face, x, y, parts, floor):
         for a in parts.beside_walls
     ):
         return False
-    return floor.distance_to_reachable(x + dx * 0.45, y + dy * 0.45) <= 0.6
+    if floor.distance_to_reachable(x + dx * 0.45, y + dy * 0.45) > 0.6:
+        return False
+    return not floor.is_behind_door(x + dx * 0.03, y + dy * 0.03, room)
 
 
 def distance_to_rect(x, y, rect):

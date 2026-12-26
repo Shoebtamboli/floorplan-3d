@@ -78,7 +78,7 @@ for ceiling spots. Colours are in `engine/flat/materials.py`, with the same name
 FLAT=<folder> blender -b --factory-startup --python-exit-code 1 -P $SKILL/engine/export.py -- --spp 64 --dayspp 192 > <folder>/bake.log 2>&1
 ```
 
-Run it in the background: about 15 to 20 minutes for a 2 BHK on an Apple M3, an hour or more for a large flat. It writes one map per room and switch into `raw/` and skips maps that exist, so it can
+Run it in the background: about 15 to 20 minutes on an Apple M3, also for a 4 BHK (17 rooms, 83 maps: 17 minutes); older machines take longer. It writes one map per room and switch into `raw/` and skips maps that exist, so it can
 be stopped and continued. After moving furniture, just run it again: rooms whose shape changed are set aside and
 redone (`CHANGED` lines), the rest is kept; when walls, doors or windows change, start with an empty `raw/`. Render nothing else on the graphics chip
 meanwhile, both get several times slower. The computer must stay awake (on a Mac, put `caffeinate -i` before `blender`
@@ -105,6 +105,9 @@ only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and sa
 - **Light on the wrong surface.** Blender unwraps differently on every run; once, new model and old maps were mixed and a
   sideboard turned black. The layout is now kept in `raw/<room>.uv.npz` and `pack.py` refuses a mismatch. No number showed
   this, only looking at the pictures did: look at every room after every calculation.
+- **Good maps thrown away on resume.** Blender's own sphere numbers its points differently on every run, so rooms with
+  globe lamps always looked changed. `bkit.sphere` builds them by hand; give any new shape a fixed point order too.
+- **Switches behind open doors** cannot be clicked. `is_behind_door` in `standing.py` rules those places out.
 - **Black crumbs at edges**: fill the gaps between map islands before any filter.
 - **Hundreds of shaders.** Room figures go into uniforms, never into shader code; otherwise the first visit takes a minute.
 - **Sun lamp stays visible at intensity 0.** Switching it off rebuilds every shader at sunset.
