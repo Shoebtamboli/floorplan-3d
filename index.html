@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>floorplan-3d: flats you can walk through</title>
+    <meta name="description" content="A 2, a 3 and a 4 BHK, each made from its floor plan. Walk inside in your browser." />
+    <meta property="og:title" content="Flats you can walk through" />
+    <meta property="og:description" content="A 2, a 3 and a 4 BHK, each made from its floor plan. Walk inside in your browser." />
+    <meta property="og:url" content="https://shoebtamboli.github.io/floorplan-3d/" />
+    <meta property="og:image" content="https://shoebtamboli.github.io/floorplan-3d/img/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      :root { --night: #101318; --ink: #f4efe6; --dim: #b9b3a8; --line: rgba(255, 255, 255, 0.13); --lamp: #ffc27a; }
+      * { box-sizing: border-box; margin: 0; }
+      body { background: var(--night); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      header, section, footer { width: min(1240px, 100% - 40px); margin-inline: auto; }
+      header { padding: 72px 0 24px; }
+      h1 { font-size: clamp(36px, 5.4vw, 68px); line-height: 1.04; letter-spacing: -0.03em; font-weight: 650; max-width: 15ch; text-wrap: balance; }
+      header p { margin-top: 20px; max-width: 54ch; color: var(--dim); }
+      section { display: grid; grid-template-columns: 340px 1fr; gap: 24px 56px; align-items: center; padding: 56px 0; border-top: 1px solid var(--line); }
+      section:first-child { border: 0; }
+      h2 { font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 650; }
+      section p { margin: 6px 0 22px; color: var(--dim); }
+      .inside { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 24px; }
+      /* the pictures are black around the flat: only what is lighter than the page shows */
+      .above { display: block; mix-blend-mode: lighten; }
+      .above img { width: 100%; height: auto; display: block; }
+      .walk { display: inline-block; padding: 12px 22px; border-radius: 999px; background: var(--lamp); color: #201607; font-weight: 600; text-decoration: none; }
+      .walk:hover { background: #ffd39d; }
+      a { color: var(--lamp); }
+      :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
+      .size { margin-left: 12px; color: var(--dim); font-size: 15px; white-space: nowrap; }
+      footer { border-top: 1px solid var(--line); padding: 48px 0 80px; }
+      footer h2 { font-size: 28px; }
+      footer p { margin-top: 10px; max-width: 60ch; color: var(--dim); }
+      pre { margin: 20px 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font: 15px/1.5 ui-monospace, Menlo, monospace; }
+      @media (max-width: 860px) {
+        header { padding-top: 44px; }
+        section { grid-template-columns: 1fr; padding: 40px 0; }
+        .above { order: -1; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Three flats you can walk through</h1>
+      <p>Each one was made from its floor plan with <a href="https://github.com/Shoebtamboli/floorplan-3d">floorplan-3d</a>.
+        Walk from room to room, tap the light switches, open the fridge, and drag the clock to move the sun.</p>
+    </header>
+    <main>
+      <section>
+        <div>
+          <img class="inside" src="img/2bhk.webp" width="1600" height="900" alt="Living room of the 2 BHK by day" />
+          <h2>2 BHK</h2>
+          <p>10 rooms and balconies, about 790 sq ft. The living room balcony faces east.</p>
+          <a class="walk" href="2bhk/">Walk through the 2 BHK</a><span class="size">24 MB</span>
+        </div>
+        <a class="above" href="2bhk/" tabindex="-1"><img src="img/2bhk-top.webp" width="1251" height="881" alt="The 2 BHK from above in the evening, with the lamps on" /></a>
+      </section>
+      <section>
+        <div>
+          <img class="inside" src="img/3bhk.webp" width="1600" height="900" alt="Living room of the 3 BHK by day" />
+          <h2>3 BHK</h2>
+          <p>14 rooms and balconies, about 1,145 sq ft. The living room balcony faces south.</p>
+          <a class="walk" href="3bhk/">Walk through the 3 BHK</a><span class="size">34 MB</span>
+        </div>
+        <a class="above" href="3bhk/" tabindex="-1"><img src="img/3bhk-top.webp" width="1323" height="903" alt="The 3 BHK from above in the evening, with the lamps on" /></a>
+      </section>
+      <section>
+        <div>
+          <img class="inside" src="img/4bhk.webp" width="1600" height="900" alt="Dining room and kitchen of the 4 BHK by day" />
+          <h2>4 BHK</h2>
+          <p>17 rooms and balconies, about 1,545 sq ft. The living room balcony faces south-west.</p>
+          <a class="walk" href="4bhk/">Walk through the 4 BHK</a><span class="size">37 MB</span>
+        </div>
+        <a class="above" href="4bhk/" tabindex="-1"><img src="img/4bhk-top.webp" width="1291" height="729" alt="The 4 BHK from above in the evening, with the lamps on" /></a>
+      </section>
+    </main>
+    <footer>
+      <h2>Make one of your own flat</h2>
+      <p>floorplan-3d is a free skill for Claude Code and other coding agents. Install it, attach your floor plan and ask for a 3D walkthrough.</p>
+      <pre>npx skills add Shoebtamboli/floorplan-3d</pre>
+      <p><a href="https://github.com/Shoebtamboli/floorplan-3d">See how it works on GitHub</a></p>
+    </footer>
+  </body>
+</html>
