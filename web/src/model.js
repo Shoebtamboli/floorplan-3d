@@ -39,13 +39,23 @@ export async function loadModel() {
   await allTexturesLoaded()
 }
 
+/** The model is packed into the page as text, or lies next to it as a file, packed with gzip or not. */
+async function bytesOf(glb) {
+  if (!glb.includes('.')) return Uint8Array.from(atob(glb), (character) => character.charCodeAt(0)).buffer
+  const answer = await fetch(glb)
+  if (!answer.ok) throw new Error(`${glb}: ${answer.status}`)
+  const bytes = await answer.arrayBuffer()
+  const [first, second] = new Uint8Array(bytes)
+  if (first !== 0x1f || second !== 0x8b) return bytes // some hosts unpack it on the way
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+}
+
 /**
  * Every mesh of one floor as { kind, room, index, name, geometry, material, floor }, in plan coordinates.
  * Upper floors: their rooms carry a prefix and their cupboard doors are counted on from the floors below.
  */
 async function readParts({ glb, floor, prefix, openers }) {
-  const bytes = Uint8Array.from(atob(glb), (character) => character.charCodeAt(0))
-  const model = await new GLTFLoader().parseAsync(bytes.buffer, '')
+  const model = await new GLTFLoader().parseAsync(await bytesOf(glb), '')
   model.scene.updateMatrixWorld(true)
 
   const parts = []
