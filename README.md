@@ -21,24 +21,29 @@ wardrobes and the fridge, turn on the TVs. Drag the clock and see where the sun 
 
 You need [Blender 5+](https://www.blender.org/download/) with `blender` on your PATH, [Node 22+](https://nodejs.org), Python 3, and Chrome for the tests.
 
-**Claude Code**
+Then one line, for Claude Code, Codex, Cursor and most other agents:
+
+```bash
+npx skills add Shoebtamboli/floorplan-3d
+```
+
+It asks which of your agents should get the skill. The first time you use it, the agent checks what is still missing and asks
+before it fetches anything: about 180 MB with three.js, three Python packages, and plants, a chair and surfaces from
+Poly Haven, kept in `~/.blueprint`. Later, `npx skills update` brings new versions.
+
+<details>
+<summary>Without the installer</summary>
+
+Clone the repo into the skills folder of your agent, for Claude Code:
 
 ```bash
 git clone https://github.com/Shoebtamboli/floorplan-3d ~/.claude/skills/floorplan-3d
-bash ~/.claude/skills/floorplan-3d/setup.sh --install
 ```
 
-**Codex**
+For Codex use `~/.codex/skills/floorplan-3d`. For any other agent, clone it anywhere and tell the agent to read `SKILL.md`
+in that folder and follow it. `bash setup.sh` in the folder says what is missing, `bash setup.sh --install` fetches it.
 
-```bash
-git clone https://github.com/Shoebtamboli/floorplan-3d ~/.codex/skills/floorplan-3d
-bash ~/.codex/skills/floorplan-3d/setup.sh --install
-```
-
-**Any other agent:** clone it anywhere and tell the agent to read `SKILL.md` in that folder and follow it.
-
-`setup.sh` without `--install` only tells you what is missing. With it, about 180 MB are fetched: three.js, three Python packages,
-and plants, a chair and surfaces from Poly Haven, kept in `~/.blueprint`.
+</details>
 
 ## Use
 
