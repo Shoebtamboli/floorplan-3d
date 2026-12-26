@@ -1,17 +1,25 @@
 // Start the page, then run it frame by frame. A frame is drawn only while something changes.
+import * as THREE from 'three'
 import { placeLabels, setMode } from './above.js'
 import { momentNow, playDay, setTime, wantedExposure } from './clock.js'
 import { day } from './daylight.js'
 import { drawReflection, reflectionTarget } from './floor-reflection.js'
+import { floorNear, inStairs, isBelow, isUnderSky } from './floors.js'
+import { compileHouse, drawHouse, flyOn, heading, house, loadHouse, parts, view } from './house/house.js'
 import { fitWindow } from './input.js'
+import { lift } from './lift-place.js'
+import { moveLift, sendLift } from './lift.js'
 import { updateNeighbourLight } from './light.js'
 import { loadModel } from './model.js'
 import { doorBetween, movables, moveMovables, openOrShut, openness, placeMovable } from './movables.js'
-import { flipSwitch, roomRows, showSwitches } from './panel.js'
+import { flipSwitch, roomRows, showFloor, showSwitches } from './panel.js'
 import {
   $,
   ROOMS,
   camera,
+  ceilings,
+  floorOf,
+  floors,
   isOn,
   lamps,
   level,
@@ -21,10 +29,11 @@ import {
   renderer,
   scene,
   state,
+  surroundingBlocks,
   televisions,
 } from './setup.js'
 import { switchTelevision } from './television.js'
-import { goTo, isFree, me, roomAt, step, walk } from './walk.js'
+import { goTo, isFree, landAt, me, roomAt, roomHere, step, walk } from './walk.js'
 
 // ---------------------------------------------------------------- one frame
 
@@ -34,6 +43,8 @@ function tick(seconds) {
     walk(seconds)
     noticeRoom()
   }
+  moveLift(seconds)
+  flyOn(seconds)
   easeLamps(seconds)
   moveMovables(seconds, isWalking ? me : null)
   playDay(seconds)
@@ -44,12 +55,16 @@ function tick(seconds) {
   }
 }
 
+let lastFloor = floors[0]
 /** Which room are you in now? In a doorway it stays the last one. */
 function noticeRoom() {
-  const room = roomAt(me.x, me.y)
-  if (room === state.room || (!room && state.room !== null)) return
+  const room = roomHere() || (isBelow(me.z) ? '' : undefined) // '' in the open
+  const floor = floorNear(me.z)
+  if (room && floor !== lastFloor) showFloor((lastFloor = floor))
+  if (room === state.room || (room === undefined && state.room !== null)) return
   state.room = room
   for (const name of ROOMS) roomRows[name].row.classList.toggle('here', name === room)
+  if (room) showFloor(floorNear(me.z))
   showSwitches()
 }
 
@@ -71,13 +86,60 @@ function adjustEyes(seconds) {
 }
 
 function draw() {
-  renderer.toneMappingExposure = state.exposure
+  if (state.mode === 'outside') {
+    renderer.autoClear = true
+    return drawHouse()
+  }
+  if (state.mode === 'top') showOnly(null)
   updateNeighbourLight(doorBetween)
   for (const { material, room, strength } of lamps) material.emissiveIntensity = strength * level[room].value
   for (const { mirror, room } of mirrors) mirror.visible = canSeeInto(room)
+  const shadowsMoved = renderer.shadowMap.needsUpdate
   drawReflection()
+  if (house && state.mode === 'walk') {
+    // the house and the street first, then the rooms over them
+    renderer.autoClear = false
+    renderer.clear()
+    const below = isBelow(me.z)
+    const onTheGround = below && !inStairs(me.x, me.y)
+    const underSky = isUnderSky(me.x, me.y, me.z)
+    showOnly(below ? 'stairs' : underSky ? 'terrace' : null)
+    drawHouse(onTheGround ? 'ground' : underSky ? 'terrace' : 'room')
+    // From the ground you see the staircase only through its door: keep the depth of the house, and let the
+    // house win where both have the same wall.
+    if (onTheGround) renderer.getContext().depthRange(0.00005, 1)
+    // On the terrace its door and the stairs win instead: they fill a hole in the house.
+    else if (underSky) renderer.getContext().depthRange(0, 0.99999)
+    else renderer.clearDepth()
+    renderer.shadowMap.needsUpdate = shadowsMoved
+  } else renderer.autoClear = true
+  renderer.toneMapping = THREE.NeutralToneMapping
+  renderer.toneMappingExposure = state.exposure
   renderer.render(scene, camera)
+  renderer.getContext().depthRange(0, 1)
   if (state.mode === 'top') placeLabels()
+}
+
+let hiddenRooms = [] // what was taken away
+let shownPart = null
+/** part: 'stairs', 'terrace' (with the stairs behind its door) or null for all rooms. */
+function showOnly(part) {
+  if (part === shownPart) return
+  shownPart = part
+  for (const thing of hiddenRooms) thing.visible = true
+  hiddenRooms = []
+  if (!part) return
+  // the ceilings and the blocks around are switched by the view from above
+  const stays = (thing) =>
+    thing.userData.room === plan.stairs.room ||
+    (part === 'terrace' && plan.types[thing.userData.room] === 'terrace') ||
+    surroundingBlocks.includes(thing) ||
+    ceilings.includes(thing)
+  const entrance = movables.Entrance.group
+  hiddenRooms = floors
+    .flatMap(({ group }) => group.children)
+    .filter((thing) => thing.visible && thing !== entrance && !stays(thing))
+  for (const thing of hiddenRooms) thing.visible = false
 }
 
 const canSeeInto = (room) =>
@@ -86,7 +148,7 @@ const canSeeInto = (room) =>
 // ---------------------------------------------------------------- start
 
 async function start() {
-  await loadModel()
+  await Promise.all([loadModel(), loadHouse()])
   fitWindow()
   setTime({ ...momentNow(), hour: 16.5 })
   goTo(plan.entry)
@@ -95,6 +157,7 @@ async function start() {
   shutAtOnce('Entrance')
   showSwitches()
   await prepareShaders()
+  if (house) setUpWaysIn()
   tick(0)
   document.body.classList.add('ready')
 
@@ -103,6 +166,23 @@ async function start() {
     tick(Math.min(0.05, (time - last) / 1000 || 0))
     last = time
   })
+}
+
+/** A house is first seen from outside; you go in from the parking. */
+function setUpWaysIn() {
+  setMode('outside')
+  $('#goIn').onclick = enter
+  $('#goOut').onclick = () => {
+    setMode('outside')
+    document.body.classList.remove('open', 'clock')
+  }
+}
+
+function enter() {
+  landAt(house.ground.start, house.ground.floor.level)
+  openOrShut('Entrance', true)
+  state.room = ''
+  showSwitches()
 }
 
 function shutAtOnce(id) {
@@ -119,22 +199,30 @@ async function prepareShaders() {
   const forReflection = renderer.compileAsync(scene, camera)
   renderer.setRenderTarget(null)
   await Promise.all([forScreen, forReflection])
+  await compileHouse()
+  renderer.toneMapping = THREE.NeutralToneMapping
 }
 
 // For the tests in web/tests, and for trying things in the browser's console.
 window.flat = {
   camera,
   day,
+  enter,
   flipSwitch,
+  floorOf,
   goTo,
+  heading,
+  house: parts,
   isFree,
   isOn,
+  lift,
   me,
   movables,
   openOrShut,
   openness,
   renderer,
   roomAt,
+  sendLift,
   setMode,
   setTime,
   state,
@@ -142,6 +230,7 @@ window.flat = {
   switchTelevision,
   televisions,
   tick,
+  view,
 }
 
 start().catch((error) => {

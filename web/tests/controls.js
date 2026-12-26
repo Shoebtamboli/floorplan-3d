@@ -71,7 +71,8 @@
         point(pad, 'pointerup', middle.x, middle.y)
       }) > 0.5,
     opensDoorWithE: (() => {
-      const door = flat.movables.Entrance
+      const { id } = FLAT.scene.doors.find(({ z = 0, rooms }) => z === 0 && rooms.includes(entry))
+      const door = flat.movables[id]
       standAt(entry, ...freeSpotNear(door))
       me.pitch = 1.2 // look at the ceiling: then the nearest door counts
       runFrames(1)

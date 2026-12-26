@@ -16,7 +16,7 @@ import bpy
 import numpy as np
 from mathutils import Vector
 
-from flat.lighting import switch
+from flat.lighting import LIGHTS, switch
 from flat.outside import SKY
 from flat.page.links import rail_direction
 from flat.project import (
@@ -27,6 +27,7 @@ from flat.project import (
     RAILS,
     ROOM_TYPE,
     ROOMS,
+    has_roof,
     is_open_air,
     opening_heights,
     scene,
@@ -193,7 +194,7 @@ def bake(objects, rooms, near):
         """circuit: None for the night outside, "day", or the room whose lamps are on."""
         is_day = circuit == "day"
         scene.world = day if is_day else dusk
-        for room in ROOMS:
+        for room in LIGHTS:
             switch(room, 1.0 if room == circuit else 0.0)
         for light in night_lights:
             light.hide_render = circuit is not None
@@ -208,13 +209,13 @@ def bake(objects, rooms, near):
         scene.cycles.sample_clamp_indirect = 0 if is_day else 3
 
     wanted = OPTIONS["rooms"].split(",") if "rooms" in OPTIONS else rooms
-    for circuit in [None, "day", *ROOMS]:
+    for circuit in [None, "day", *LIGHTS]:
         switch_to(circuit)
         for room in wanted:
             path = f"{RAW}/{room}__{circuit or 'night'}.npy"
             reaches = circuit in (None, "day", room) or circuit in near[room]
             if reaches and not os.path.exists(path):
-                large = ROOM_TYPE[room] == "living" and circuit in (None, room, "day")
+                large = ROOM_TYPE[room] in ("living", "stairs", "terrace") and circuit in (None, room, "day")
                 bake_one(objects["room|" + room], path, 2048 if large else 1024)
 
 
@@ -289,6 +290,8 @@ def openings_to_the_sky():
             if room and not is_open_air(room) and (outside is None or is_open_air(outside)):
                 found.append((rect, *opening_heights(kind, name), inwards))
     for rail in RAILS:
-        _, (dx, dy) = rail_direction(rail)
+        room, (dx, dy) = rail_direction(rail)
+        if not has_roof(room):
+            continue  # the sky comes in from everywhere
         found.append((rail, 0.1, CEILING, (-dx, -dy)))
     return found

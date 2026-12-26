@@ -24,8 +24,11 @@ run_test() { # name, script, picture or "", width, height
 
 # Four pictures of 380 pixels next to each other, as many rows as the rooms need.
 sheet_height=$(node -p "
-  const rooms = Object.keys(JSON.parse(require('fs').readFileSync('$FLAT/scene.json')).rooms)
-  Math.ceil(rooms.length / 4) * 380
+  const { existsSync, readFileSync } = require('fs')
+  const read = (path) => JSON.parse(readFileSync(path))
+  const above = existsSync('$FLAT/floors.json') ? read('$FLAT/floors.json').above : []
+  const folders = ['$FLAT', ...above.map(({ folder }) => '$FLAT/' + folder)]
+  Math.ceil(folders.flatMap((folder) => Object.keys(read(folder + '/scene.json').rooms)).length / 4) * 380
 ")
 
 node reach.mjs | grep -v "^reach"
@@ -42,6 +45,7 @@ node sun.test.mjs | tail -1
   run_test top tests/top.js "$SHOTS/top.png" $DESKTOP &
   run_test phone tests/phone.js "$SHOTS/phone.png" $PHONE &
   wait
+  run_test house tests/house.js "" $DESKTOP
 }
 run_test night tests/night.js "$SHOTS/night.png" 2560 "$sheet_height"
 run_test day tests/day.js "$SHOTS/day.png" 2560 "$sheet_height"

@@ -5,6 +5,10 @@
 
   /** The test turns the pages itself: no frames in between, and nothing drawn unless asked for. */
   const takeOver = ({ draw }) => {
+    if (flat.state.mode === 'outside') {
+      flat.enter() // a house opens outside
+      flat.tick(0)
+    }
     flat.renderer.setAnimationLoop(null)
     canvas.setPointerCapture = () => {} // made-up clicks have no real pointer to capture
     if (!draw) flat.renderer.render = () => {}
@@ -24,7 +28,7 @@
     const dx = x - flat.me.x
     const dy = y - flat.me.y
     flat.me.yaw = Math.atan2(-dx, -dy)
-    flat.me.pitch = Math.atan2(height - EYE_HEIGHT, Math.hypot(dx, dy))
+    flat.me.pitch = Math.atan2(height - flat.me.z - EYE_HEIGHT, Math.hypot(dx, dy))
     runFrames(1)
     flat.camera.updateMatrixWorld()
   }

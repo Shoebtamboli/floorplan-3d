@@ -1,4 +1,4 @@
-"""Balconies and the utility: green along the railing, a chair where it is out of the way."""
+"""Terraces, balconies and the utility: green along the railing, a chair where it is out of the way."""
 
 import math
 
@@ -6,7 +6,9 @@ from flat.boxes import footprint, plan_box, point_at, wall_box
 from flat.furniture.arranged import corner_plant
 from flat.furniture.decor import globe, plant, vase
 from flat.furniture.extras import washing_machine
+from flat.furniture.outdoor import lantern
 from flat.furniture.seating import lounge_chair
+from flat.lighting import SPOTS
 from flat.placing import FOCUS, KEEP_CLEAR, door_dist, find_place, fits, inset_in_room, is_free, reserve
 from flat.project import MAIN_RECT, RAILS, nearest_room
 from flat.shapes import disc, lathe
@@ -17,6 +19,18 @@ PLANTS = [
     ("potted_plant_02", 0.50),
     ("potted_plant_01", 0.68),
 ]
+
+
+def terrace(room):
+    """A lantern and a plant in the corners of the largest part. The furniture is a matter of taste: see interior.py."""
+    x0, y0, x1, y1 = MAIN_RECT[room]
+    for i, (x, y) in enumerate(((x0 + 0.35, y0 + 0.35), (x1 - 0.35, y0 + 0.35), (x1 - 0.35, y1 - 0.35), (x0 + 0.35, y1 - 0.35))):
+        if i % 2:
+            plant("potted_plant_01", x, y, 1.1)
+        else:
+            lantern(room, x, y)
+    FOCUS[room] = ((x0 + x1) / 2, y1 - 0.5)
+    SPOTS[room] = ([], 0)  # no ceiling
 
 
 def balcony(room):

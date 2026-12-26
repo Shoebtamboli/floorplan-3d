@@ -8,10 +8,11 @@ import bkit as K
 
 from flat.boxes import plan_box
 from flat.materials import MATERIALS, plain
-from flat.project import CEILING, CEILING_PARTS, MAIN_RECT, ROOMS, scene
+from flat.project import BEAMS, CEILING, CEILING_PARTS, MAIN_RECT, PLAN, ROOM_TOP, ROOMS, has_roof, scene
 
-LIGHTS = {n: [] for n in ROOMS}
-GLOWS = {n: [] for n in ROOMS}
+BELOW = PLAN.get("lamps_below", {})  # {room of the floor below: {"rooms": [...], "lamps": [[kind, x, y, z, watts]]}}
+LIGHTS = {n: [] for n in [*ROOMS, *BELOW]}
+GLOWS = {n: [] for n in [*ROOMS, *BELOW]}
 _glow_materials = {}
 WARM = (1.0, 0.84, 0.66)
 GLOW_STRENGTH = {"disc": 14.0, "shade": 2.6, "strip": 9.0, "globe": 3.4, "cove": 5.0, "halo": 5.0}
@@ -44,8 +45,12 @@ def downlights(room, pts, w=26):
         q = (
             CEILING - 0.20
             if any(r[0] <= x <= r[2] and r[1] <= y <= r[3] for r in SOFFITS.get(room, ()))
-            else CEILING
+            else ROOM_TOP[room]
         )
+        for (x0, y0, x1, y1), underside, hangs_from in BEAMS:
+            if hangs_from == q and x0 < x < x1 and y0 < y < y1:
+                q = underside
+                break
         hide_from_above(K.cyl("trim", x, -y, 0.050, q - 0.010, q + 0.001, MATERIALS["white"], bevel=0.002))
         hide_from_above(K.cyl("disc", x, -y, 0.036, q - 0.012, q - 0.009, glow(room, "disc"), bevel=0))
         add_light(room, "SPOT", (x, y, q - 0.03), w, size=0.05, spot=(125, 0.85))
@@ -154,14 +159,26 @@ def auto_spots(room):
     return pts, max(12, min(24, (16 + ar * 7) / len(pts)))
 
 
+def lamps_below():
+    """In a house you look down into a high room: its lamps light the edge of this floor too."""
+    for room, below in BELOW.items():
+        for kind, x, y, z, watts in below["lamps"]:
+            spot = (125, 0.85) if kind == "SPOT" else None
+            add_light(room, kind, (x, y, z), watts, size=0.06, spot=spot)
+
+
 def night_fill():
     for n, rs in ROOMS.items():  # always on: a faint blue fill so a dark room still reads
+        if not has_roof(n):
+            continue
         for r in rs:
             w, h = r[2] - r[0], r[3] - r[1]
+            beams = [z for b, z, top in BEAMS if top == CEILING and b[0] < r[2] and b[2] > r[0] and b[1] < r[3] and b[3] > r[1]]
+            height = min([CEILING - 0.24, *(z - 0.05 for z in beams)])
             o = K.light(
                 "night " + n,
                 "AREA",
-                ((r[0] + r[2]) / 2, -(r[1] + r[3]) / 2, CEILING - 0.24),
+                ((r[0] + r[2]) / 2, -(r[1] + r[3]) / 2, height),
                 0.75 * w * h,
                 color=(0.36, 0.52, 1.0),
                 size=w * 0.6,

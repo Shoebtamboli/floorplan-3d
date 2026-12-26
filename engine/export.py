@@ -24,7 +24,22 @@ from flat.page.standing import (
     switch_places,
     warn_about_cut_off_rooms,
 )
-from flat.project import CEILING, MAX_X, MAX_Y, MIN_X, MIN_Y, OPTIONS, PLAN, PROJECT, ROOM_TYPE, ROOMS
+from flat.project import (
+    CEILING,
+    MAX_X,
+    MAX_Y,
+    MIN_X,
+    MIN_Y,
+    OPTIONS,
+    PLAN,
+    PROJECT,
+    ROOM_BOTTOM,
+    ROOM_TOP,
+    ROOM_TYPE,
+    ROOMS,
+    STAIR_DOORS,
+)
+from flat.stairs import STAIRS
 
 # Turn from the side one balcony looks to, to the lower edge of the plan.
 TURN = {"S": 0, "W": -90, "N": 180, "E": 90}
@@ -50,12 +65,20 @@ def scene_data(parts, floor, switches, near, fingerprints):
         "switch": switches,
         "doors": door_swings(),
         "openers": OPENERS,
-        "col": [[round(v, 3) for v in rect] for rect in parts.colliders],
+        "col": [[round(v, 3) for v in rect] for rect in parts.colliders if not is_open(rect)],
         "nb": near,
         "one": open_plan_groups(),
         "glass": sunlit_openings(),
         "uv": fingerprints,
+        "looks": PLAN.get("looks", {}),
+        "stairs": STAIRS and STAIRS.for_page(),
     }
+
+
+def is_open(rect):
+    """The front door of a flat is the edge of the world; on an upper floor of a house it leads to the stairs.
+    A lift in their well is open when it is there: the page looks after that."""
+    return tuple(rect) in STAIR_DOORS or bool(STAIRS and STAIRS.lift and tuple(rect) == STAIRS.well)
 
 
 def main():

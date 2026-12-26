@@ -5,8 +5,9 @@ from flat.rooms.bedroom import bedroom
 from flat.rooms.dining import dining
 from flat.rooms.kitchen import kitchen
 from flat.rooms.living import living
-from flat.rooms.outdoor import balcony, utility
+from flat.rooms.outdoor import balcony, terrace, utility
 from flat.rooms.small import lobby, passage, pooja, study
+from flat.rooms.stairs import stairs
 from flat.rooms.toilet import toilet
 
 RULES = {
@@ -19,7 +20,9 @@ RULES = {
     "master": bedroom,
     "passage": passage,
     "pooja": pooja,
+    "stairs": stairs,
     "study": study,
+    "terrace": terrace,
     "toilet": toilet,
     "utility": utility,
 }

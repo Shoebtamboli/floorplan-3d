@@ -1,6 +1,6 @@
 # floorplan-3d
 
-Give your coding agent the floor plan of a flat. Get back one HTML file you can walk through: every room furnished,
+Give your coding agent the floor plan of a flat or a whole house. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
 **[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK in your browser, nothing to install.
@@ -18,6 +18,12 @@ wardrobes and the fridge, turn on the TVs. Drag the clock and see where the sun 
 | By day | In the evening | From above |
 |---|---|---|
 | ![By day](docs/day.jpg) | ![In the evening](docs/night.jpg) | ![From above](docs/top.jpg) |
+
+| A whole house | Its stairs and lift | Its terrace |
+|---|---|---|
+| ![The house from outside](docs/house.jpg) | ![The stairs with the lift](docs/lift.jpg) | ![The terrace at night](docs/terrace.jpg) |
+
+The house is invented: `examples/house`.
 
 ## Install
 
@@ -62,7 +68,10 @@ A plan with printed room sizes works best. Without them, every size is an estima
 
 ## What it can and cannot do
 
-- Flats on one level with straight walls: 2, 3 and 4 BHK. No stairs, sloped ceilings or curved walls.
+- Flats with straight walls: 2, 3 and 4 BHK. No sloped ceilings or curved walls.
+- Houses with several floors: a staircase you climb, a lift you ride, a terrace, and the house on its plot from outside.
+  One kind of staircase: up on one side of a square well, across the back, down to the landing. Expect to go floor by floor
+  with your agent, not one prompt.
 - One style: warm contemporary Indian. Ask the agent to change colours and furniture.
 - The rules give a sound layout, not an interior designer. Expect to adjust a room or two.
 - The view outside is invented.
@@ -78,7 +87,8 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | `engine/export.py` | calculates the light and writes the model for the page |
 | `web/pack.py` | packs everything into one `flat.html` |
 | `web/check.sh` | tests the page in a hidden Chrome |
-| `examples/` | three plans: 2 BHK, 3 BHK (furniture placed by hand) and 4 BHK |
+| `engine/house/build.sh` | a whole house: every floor, the outside and the page |
+| `examples/` | 2 BHK, 3 BHK (furniture placed by hand), 4 BHK, and a house with two floors and a terrace |
 
 ### Where things are in the code
 
@@ -94,11 +104,20 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | `furniture/` | beds, sofas, kitchens, lamps and small things |
 | `placing.py` | finds a place for a piece and keeps doors clear |
 | `rooms/` | one furnishing rule per type of room |
+| `stairs.py` | the staircase of a house and the shaft of its lift |
 | `outside.py`, `cameras.py` | the skyline; where pictures are taken from |
 | `page/parts.py` | sorts everything into one mesh per room |
 | `page/standing.py` | where you can stand, where you land, where switches go |
 | `page/links.py` | which rooms share light |
 | `page/lightmaps.py`, `page/model.py` | the light maps and the model file |
+
+`engine/house/` builds the house from outside, from the plans of its floors:
+
+| File | What it does |
+|---|---|
+| `solids.py` | walls, slabs, windows and railings of all floors as solids |
+| `mesh.py` | their surface, the plot, the wall and the gates |
+| `bake.py`, `pack.py` | the light of the sky on it; everything the page needs |
 
 `web/src/` is the page:
 
@@ -113,11 +132,13 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | `daylight.js`, `sun.mjs`, `outside.js` | daylight; where the sun stands; sky and town |
 | `movables.js`, `television.js` | doors, cupboards and fridge; the TV picture |
 | `walk.js`, `above.js` | walking inside; the view from above |
+| `floors.js`, `lift.js`, `lift-place.js` | heights and stairs; the lift and what of it stops you |
+| `house/` | the house from outside |
 | `input.js`, `panel.js`, `clock.js` | mouse, touch and keys; the list of switches; date and time |
 
 `web/tests/` holds one file per test; `web/check.sh` runs them all.
 
-To try it without a plan of your own, ask the agent to build `examples/2bhk`.
+To try it without a plan of your own, ask the agent to build `examples/2bhk` or `examples/house`.
 
 ## Credits and licence
 

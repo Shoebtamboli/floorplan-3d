@@ -7,11 +7,12 @@
   function switchWorks(room) {
     if (!scene.switch[room]) return false
     const [switchX, switchY, height] = scene.switch[room]
+    flat.goTo(room) // roomAt and isFree ask about the floor you are on
     for (let distance = 0.35; distance < 2.4; distance += 0.25)
       for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
         const x = switchX + Math.cos(angle) * distance
         const y = switchY + Math.sin(angle) * distance
-        if (flat.roomAt(x, y) !== room || !flat.isFree(x, y)) continue
+        if (!flat.roomAt(x, y) || !flat.isFree(x, y)) continue // in this room or, seldom, just outside it
 
         const before = flat.isOn[room]
         standAt(room, x, y)

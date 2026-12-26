@@ -13,9 +13,9 @@ from flat.furniture.openers import OPENERS
 from flat.materials import MATERIALS, plain
 from flat.placing import contains
 from flat.project import (
-    CEILING,
     CENTER_X,
     CENTER_Y,
+    ENTRANCES,
     MAX_X,
     MAX_Y,
     MIN_X,
@@ -23,6 +23,8 @@ from flat.project import (
     OPENINGS,
     PLAN,
     RAILS,
+    ROOM_BOTTOM,
+    ROOM_TOP,
     ROOM_TYPE,
     ROOMS,
     nearest_room,
@@ -31,6 +33,7 @@ from flat.project import (
     to_local,
 )
 from flat.shell import CELLS, xs, ys, zs
+from flat.stairs import STAIRS
 
 GLASSY = {"glass", "rail", "sheer", "frost"}
 SEE_PAST = (  # not in the way of your eyes
@@ -47,6 +50,7 @@ SEE_PAST = (  # not in the way of your eyes
     "wallpanel",
     "strip",
     "mirror",
+    "stair",
 )
 WALK_PAST = (  # not in the way of your feet, or given a footprint of its own
     "rug",
@@ -88,6 +92,7 @@ WALK_PAST = (  # not in the way of your feet, or given a footprint of its own
     "pot",
     "board",
     "wallpanel",
+    "stair",
 )
 MAX_MODEL_FACES = 6000
 
@@ -99,7 +104,9 @@ class Parts:
         self.wall_count = len(self.colliders)
         self.colliders += [list(rail) for rail in RAILS]
         # the front door is the edge of the world
-        self.colliders += [list(rect) for _, name, rect in OPENINGS if name == "Entrance"]
+        self.colliders += [list(rect) for _, name, rect in OPENINGS if name in ENTRANCES]
+        if STAIRS:
+            self.colliders.append(list(STAIRS.well))
         self.tall = []  # rects that block the view at eye height
         self.beside_walls = []  # rects at switch height
         self.cupboards = {}  # one footprint per cupboard: you cannot step inside
@@ -271,9 +278,15 @@ def walls_by_room(walls):
     for face in mesh.polygons:
         point = face.center + face.normal * 0.02
         x, y = point.x, -point.y
-        room = None
-        if face.normal.z < 0.9 or point.z < CEILING - 0.1:
-            room = next((n for n, rects in ROOMS.items() for r in rects if contains(r, (x, y, x, y))), None)
+        room = next(
+            (
+                name
+                for name, rects in ROOMS.items()
+                for rect in rects
+                if contains(rect, (x, y, x, y)) and ROOM_BOTTOM[name] - 0.01 < point.z < ROOM_TOP[name] + 0.01
+            ),
+            None,
+        )
         if room is None and mesh.materials[face.material_index].name.startswith("upvc"):
             room = nearest_room(x, y)[1]
         owners.append(room)

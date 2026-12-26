@@ -3,13 +3,14 @@
 import bkit as K
 
 from flat.boxes import plan_box
-from flat.project import OPENING, OPENINGS, RAILS, ROOM_TYPE, ROOMS, opening_heights, sides, to_local
+from flat.project import OPENING, OPENINGS, PLAN, RAILS, ROOM_TYPE, ROOMS, opening_heights, sides, to_local
 from flat.shell import inside
 
 # Doors open into the more private of the two rooms.
 PRIVACY = dict(
     passage=0,
     lobby=1,
+    stairs=1,
     living=1,
     dining=1,
     kitchen=2,
@@ -20,6 +21,7 @@ PRIVACY = dict(
     store=3,
     utility=4,
     balcony=4,
+    terrace=4,
     toilet=5,
 )
 
@@ -57,7 +59,8 @@ def build_openings():
         elif kind == "slider":
             sliding_door(frame, one_side=OPENING[name].get("park") == "one")
         elif kind in ("window", "vent"):
-            window(frame, "frost" if kind == "vent" else "glass", split=kind == "window")
+            pane = "frost" if kind == "vent" else "glass"
+            window(frame, pane, OPENING[name].get("split", kind == "window"), OPENING[name].get("transom"))
 
 
 def window_surround(frame):
@@ -66,11 +69,16 @@ def window_surround(frame):
     frame.bar(frame.start, frame.end, frame.bottom, frame.bottom + sill, "upvc", 0.035)
 
 
-def window(frame, pane, split):
+def window(frame, pane, split, transom=None):
+    """split: a bar down the middle, above the transom only if there is one, `transom` above the sill."""
     window_surround(frame)
+    low = frame.bottom
+    if transom:
+        low += transom
+        frame.bar(frame.start, frame.end, low, low + 0.05, "upvc", 0.035)
     if split:
         middle = (frame.start + frame.end) / 2
-        frame.bar(middle - 0.025, middle + 0.025, frame.bottom, frame.top, "upvc", 0.035)
+        frame.bar(middle - 0.025, middle + 0.025, low, frame.top, "upvc", 0.035)
     frame.bar(frame.start + 0.05, frame.end - 0.05, frame.bottom + 0.05, frame.top - 0.05, pane, 0.004)
 
 
@@ -140,7 +148,8 @@ OPEN_LEAF = {name: open_leaf(name, rect) for kind, name, rect in OPENINGS if kin
 
 def build_leaves():
     for name, leaf in OPEN_LEAF.items():
-        plan_box("door " + name, *leaf, 0.01, 2.08, "walnut", bevel=0.003)
+        sill, head = opening_heights("door", name)
+        plan_box("door " + name, *leaf, sill + 0.01, head - 0.04, "walnut", bevel=0.003)
         opening = next(rect for kind, n, rect in OPENINGS if n == name and kind == "door")
         axis = 0 if leaf[2] - leaf[0] > leaf[3] - leaf[1] else 1
         door_middle = (opening[axis] + opening[axis + 2]) / 2
@@ -152,21 +161,35 @@ def build_leaves():
         else:
             x = (leaf[0] + leaf[2]) / 2
             rect = (x - 0.05, handle - 0.055, x + 0.05, handle + 0.055)
-        plan_box("door " + name, *rect, 0.99, 1.01, "steel", bevel=0.004)
+        plan_box("door " + name, *rect, sill + 0.99, sill + 1.01, "steel", bevel=0.004)
 
 
 def build_rails():
-    """A low curb, a glass panel and a steel handrail."""
+    """A low curb, a glass panel and a steel handrail.
+
+    plan.json may ask for dark posts too: "railing": {"curb": 0.15, "top": 1.20, "posts": metres between them}
+    """
+    look = PLAN.get("railing", {})
+    curb, top, spacing = look.get("curb", 0.10), look.get("top", 1.09), look.get("posts")
+    metal = "black" if spacing else "steel"
     for x0, y0, x1, y1 in RAILS:
-        plan_box("curb", x0, y0, x1, y1, -0.2, 0.10, "ext", bevel=0)
+        plan_box("curb", x0, y0, x1, y1, -0.2, curb, "ext", bevel=0)
 
         def along_the_middle(half):
             if x1 - x0 > y1 - y0:
                 return (x0, (y0 + y1) / 2 - half, x1, (y0 + y1) / 2 + half)
             return ((x0 + x1) / 2 - half, y0, (x0 + x1) / 2 + half, y1)
 
-        plan_box("rail", *along_the_middle(0.006), 0.10, 1.05, "rail", bevel=0)
-        plan_box("handrail", *along_the_middle(0.025), 1.05, 1.09, "steel", bevel=0.004)
+        plan_box("rail", *along_the_middle(0.006), curb, top - 0.04, "rail", bevel=0)
+        plan_box("handrail", *along_the_middle(0.025), top - 0.04, top, metal, bevel=0.004)
+        if spacing:
+            rx0, ry0, rx1, ry1 = along_the_middle(0.02)
+            length = max(rx1 - rx0, ry1 - ry0) - 0.04
+            count = max(1, round(length / spacing))
+            for i in range(count + 1):
+                at = i * length / count
+                post = (rx0 + at, ry0, rx0 + at + 0.04, ry1) if rx1 - rx0 > ry1 - ry0 else (rx0, ry0 + at, rx1, ry0 + at + 0.04)
+                plan_box("handrail", *post, curb, top - 0.04, metal, bevel=0)
 
 
 def build_joinery():

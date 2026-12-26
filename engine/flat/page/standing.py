@@ -10,6 +10,7 @@ from flat.joinery import OPEN_LEAF
 from flat.page.parts import mesh_copy
 from flat.placing import FOCUS, cell_at, within
 from flat.project import (
+    ENTRANCES,
     MAIN_RECT,
     MAX_X,
     MAX_Y,
@@ -19,8 +20,10 @@ from flat.project import (
     ORIGIN_X,
     ORIGIN_Y,
     PLAN,
+    ROOM_BOTTOM,
     ROOMS,
     nearest_room,
+    opening_heights,
     sides,
 )
 
@@ -42,6 +45,7 @@ def door_swings():
     swings = []
     for name, leaf in OPEN_LEAF.items():
         opening = next(rect for kind, n, rect in OPENINGS if n == name and kind == "door")
+        sill = opening_heights("door", name)[0]
         door_x, door_y = (opening[0] + opening[2]) / 2, (opening[1] + opening[3]) / 2
         leaf_x, leaf_y = (leaf[0] + leaf[2]) / 2, (leaf[1] + leaf[3]) / 2
         if leaf[2] - leaf[0] > leaf[3] - leaf[1]:
@@ -65,7 +69,8 @@ def door_swings():
                 open=[(tip[0] - hinge[0]) / width, (tip[1] - hinge[1]) / width],
                 closed=closed,
                 w=width,
-                rooms=[room if distance < 0.01 else None for distance, room in beside],
+                rooms=[room if distance < 0.01 and ROOM_BOTTOM[room] <= sill else None for distance, room in beside],
+                z=sill,
                 alongX=along_x,
             )
         )
@@ -96,13 +101,19 @@ class Floor:
             )
 
         entrance = next(rect for _, name, rect in OPENINGS if name == "Entrance")
-        self.entry_room, (dx, dy) = next(side for side in sides(entrance) if side[0])
+        ways_in = [side for side in sides(entrance) if side[0]]
+        into = next((o.get("into") for o in PLAN["openings"] if o["name"] == "Entrance"), None)
+        self.entry_room, (dx, dy) = next((side for side in ways_in if side[0] == into), ways_in[0])
         self.entry = (
             (entrance[0] + entrance[2]) / 2 + dx * 0.5,
             (entrance[1] + entrance[3]) / 2 + dy * 0.5,
         )
         self.ahead = (self.entry[0] + dx * 3, self.entry[1] + dy * 3)
         self.reachable = self.walk_from(self.entry)
+        for _, name, (x0, y0, x1, y1) in OPENINGS:
+            if name in ENTRANCES and name != "Entrance":  # a second home on this floor
+                dx, dy = next(way for room, way in sides((x0, y0, x1, y1)) if room)
+                self.reachable |= self.walk_from(((x0 + x1) / 2 + dx * 0.5, (y0 + y1) / 2 + dy * 0.5))
         self.reachable_points = np.argwhere(self.reachable)
 
     def walk_from(self, point):
@@ -273,6 +284,8 @@ def switch_fits(room, face, x, y, parts, floor):
         behind = (x - dx * 0.07 + shift * along_x, y - dy * 0.07 + shift * (not along_x))
         if cell_at(*behind, SWITCH_HEIGHT) != "#":
             return False
+    if cell_at(x + dx * 0.02, y + dy * 0.02, SWITCH_HEIGHT) == "#":
+        return False  # a column stands in front
     plate = footprint((x, y), face, 0, 0.08, -0.06, 0.06)
     if any(
         a[0] < plate[2] and a[2] > plate[0] and a[1] < plate[3] and a[3] > plate[1]

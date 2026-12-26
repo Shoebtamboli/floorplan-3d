@@ -1,7 +1,7 @@
 // How every surface looks. The names are those in engine/flat/materials.py: change both.
 import * as THREE from 'three'
 import { lightLike } from './light.js'
-import { LAMP_COLOUR, lamps, surroundings } from './setup.js'
+import { LAMP_COLOUR, lamps, plan, surroundings } from './setup.js'
 import { surfaces } from './textures.js'
 
 const plain = (colour, roughness, metalness = 0) => ({ colour, roughness, metalness })
@@ -22,6 +22,7 @@ const LOOK = {
   steel: plain([0.62, 0.62, 0.63], 0.34, 0.45),
   brass: plain([0.62, 0.43, 0.2], 0.3, 0.55),
   ceramic: plain([0.88, 0.88, 0.87], 0.1),
+  water: plain([0.22, 0.5, 0.55], 0.05),
   tv: plain([0.006, 0.006, 0.008], 0.1),
   frost: plain([0.55, 0.62, 0.66], 0.5),
   lacq: plain([0.15, 0.155, 0.108], 0.38),
@@ -71,6 +72,8 @@ const LOOK = {
 }
 for (let i = 1; i <= 9; i++) LOOK[`pic${i}`] = picture(`pic${i}`, 0.75) // on the walls
 
+for (const [name, colour] of Object.entries(plan.looks || {})) LOOK[name] = { ...LOOK[name], colour }
+
 const UNKNOWN = plain([0.5, 0.5, 0.5], 0.6)
 
 // How strongly each kind of lamp glows. The same figures as in engine/flat/lighting.py.
@@ -103,6 +106,8 @@ function makeMaterial(name, room, isBaked) {
     material.normalScale.setScalar(look.bumps === 'boucle_n' ? 0.7 : 0.35)
   }
   if (['sheer', 'paint', 'flax'].includes(name)) material.side = THREE.DoubleSide
+  // the slab of a balcony can lie in one plane with the wall of the room below: the room wins
+  if (name === 'ext') Object.assign(material, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 })
   return lightLike(room, material, isBaked)
 }
 

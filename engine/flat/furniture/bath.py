@@ -19,7 +19,11 @@ def toilet_seat(at, face):
 def bath(room, at, face, sh, shf, wcat, wcf, acc):
     plan_box("wallpanel", *acc, 0, CEILING, "zellige", bevel=0)
     toilet_seat(wcat, wcf)
-    w = 0.64
+    vanity(room, at, face)
+    shower(sh, shf)
+
+
+def vanity(room, at, face, w=0.64):
     wall_box("vanity", at, face, 0, 0.45, -w / 2, w / 2, 0.40, 0.78, "flute", bevel=0.003)
     wall_box("top", at, face, 0, 0.47, -w / 2 - 0.005, w / 2 + 0.005, 0.78, 0.82, "slab")
     p = point3d_at(at, face, 0.255, 0)
@@ -49,6 +53,9 @@ def bath(room, at, face, sh, shf, wcat, wcf, acc):
     wall_box("mirror", at, face, 0.012, 0.03, -w / 2 + 0.055, w / 2 - 0.055, 1.155, 1.945, "mirror")
     q = point3d_at(at, face, 0.20, 0)
     add_light(room, "POINT", (q.x, -q.y, 1.6), 9, size=0.12).visible_glossy = False
+
+
+def shower(sh, shf):
     for z0, z1, f0, f1, s0, s1 in (
         (1.0, 2.16, 0.0, 0.02, -0.011, 0.011),
         (2.14, 2.16, 0.0, 0.34, -0.011, 0.011),
@@ -57,3 +64,23 @@ def bath(room, at, face, sh, shf, wcat, wcf, acc):
         wall_box("shower", sh, shf, f0, f1, s0, s1, z0, z1, "brass")
     q = point3d_at(sh, shf, 0.34, 0)
     K.cyl("shower", q.x, q.y, 0.13, 2.115, 2.132, MATERIALS["brass"], bevel=0.003)
+
+
+def jacuzzi(room, x0, y0, x1, y1):
+    """A square tub in a stone surround, filled, with a step in front (towards the lower x)."""
+    rim, high = 0.20, 0.56
+    plan_box("tub", x0, y0, x1, y0 + rim, 0, high, "trav", bevel=0.006)
+    plan_box("tub", x0, y1 - rim, x1, y1, 0, high, "trav", bevel=0.006)
+    plan_box("tub", x0, y0 + rim, x0 + rim, y1 - rim, 0, high, "trav", bevel=0.006)
+    plan_box("tub", x1 - rim, y0 + rim, x1, y1 - rim, 0, high, "trav", bevel=0.006)
+    ix0, iy0, ix1, iy1 = x0 + rim, y0 + rim, x1 - rim, y1 - rim
+    for piece in ((ix0, iy0, ix1, iy0 + 0.02), (ix0, iy1 - 0.02, ix1, iy1), (ix0, iy0, ix0 + 0.02, iy1), (ix1 - 0.02, iy0, ix1, iy1)):
+        plan_box("tub", *piece, 0.02, high - 0.02, "ceramic", bevel=0)
+    plan_box("tub", ix0, iy0, ix1, iy1, 0, 0.05, "ceramic", bevel=0)
+    plan_box("tub", ix0 + 0.02, iy0 + 0.02, ix1 - 0.02, iy1 - 0.02, 0.05, high - 0.10, "water", bevel=0)
+    middle = (y0 + y1) / 2
+    for y in (middle - 0.09, middle + 0.09):
+        K.cyl("tap", x1 - 0.10, -y, 0.018, high, high + 0.07, MATERIALS["brass"], bevel=0.003)
+    K.cyl("tap", x1 - 0.10, -middle, 0.012, high, high + 0.20, MATERIALS["brass"], bevel=0.003)
+    plan_box("tap", x1 - 0.30, middle - 0.012, x1 - 0.09, middle + 0.012, high + 0.18, high + 0.20, "brass")
+    plan_box("step", x0 - 0.32, y0 + 0.25, x0, y1 - 0.25, 0, 0.24, "trav", bevel=0.006)

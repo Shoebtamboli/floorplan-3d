@@ -1,6 +1,6 @@
 ---
 name: floorplan-3d
-description: Turn the floor plan of a flat (2, 3 or 4 BHK, any apartment on one level) into an interactive 3D walkthrough in the browser, a single HTML file you can walk through room by room, with a designer interior, working light switches, doors, wardrobes and TVs, a clock with the real sun for the flat's city and direction, and a view from above. Use when someone gives a floor plan (picture, PDF, brochure page or room sizes) and wants to walk inside it, see it furnished in 3D, try the lights, or says "make a 3D walkthrough of my flat", "3D floor plan", "2BHK in 3D". Not for films (use blueprint or blender-short-film) and not for houses with stairs or sloped ceilings.
+description: Turn the floor plan of a flat (2, 3 or 4 BHK) or of a whole house (several floors, stairs, lift, terrace, seen from outside too) into an interactive 3D walkthrough in the browser, a single HTML file you can walk through room by room, with a designer interior, working light switches, doors, wardrobes and TVs, a clock with the real sun for its city and direction, and a view from above. Use when someone gives a floor plan (picture, PDF, brochure page or room sizes) and wants to walk inside it, see it furnished in 3D, try the lights, or says "make a 3D walkthrough of my flat", "3D floor plan", "2BHK in 3D", "walk through my house", "bungalow in 3D". Not for films (use blueprint or blender-short-film) and not for sloped ceilings or curved walls.
 ---
 
 # floorplan-3d
@@ -23,7 +23,7 @@ is readable. Then write, in metres, x to the right and y down the page:
 | Field | Meaning |
 |---|---|
 | `rooms.<name>` | `type`, `rects` ([x0,y0,x1,y1] inner faces, one or more), optional `printed` ([width, depth] as printed, which the checker compares), optional `floor` |
-| `type` | living, dining, kitchen, bedroom, master, study, pooja, toilet, passage, lobby, utility, balcony, store |
+| `type` | living, dining, kitchen, bedroom, master, study, pooja, toilet, passage, lobby, utility, balcony, store; in a house also stairs, terrace |
 | `openings[]` | `kind` door, open, slider (glass door), window or vent; `name`; `rect` through the wall from face to face. Optional `sill`, `head`, `hinge` ("low"/"high"), `into` (room the door opens into), `park: "one"` |
 | `rails[]` | the open edges of balconies and utilities, as rects in the wall line |
 | `faces` | `{"room","side","bearing"}`: the side (N E S W on the page) one balcony or window looks to, and its compass bearing. Leave `bearing` out when unknown |
@@ -96,6 +96,38 @@ tries keyboard, mouse and joystick, pushes against every wall, and checks dusk, 
 Chrome, never in the owner's own tab. Then look at `shots/night.png`, `day.png` and `top.png` yourself. After a change to the page
 only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and say what was tested and what was not.
 
+## A house
+
+A house is one project folder per floor. The lowest floor holds two more files, and the page is made there. Copy
+`examples/house` as a start: two floors, a staircase with a lift, a terrace, a plot with gates.
+
+- **Every floor** has its own `plan.json` with `"origin": [0, 0]`, all in the same x and y, heights counted from its own
+  floor. `height` is the ceiling: floor to floor minus 0.15.
+- **`floors.json`** (lowest floor): its name and the floors above, each with `folder`, `name`, `level` (metres above the
+  lowest floor) and `prefix` ("2nd ", so that two rooms called Kitchen stay apart; "" for a terrace).
+- **The staircase** is a room of the lowest floor, `type: "stairs"`, with `bottom` and `top` (the ceiling of the tower).
+  `stairs` gives its lines: `x` [4], `y` [4, from the landing to the back], `steps` on each straight part, `flights`
+  (`base`, `rise`, `winders` in each corner), `landings`, and `lift: {"names": [one for every landing]}` if there is one
+  (then the well must be 1.50 m wide). Only this kind of stairs is built: up on one side, across the back, down to the landing.
+- **Doors from the staircase**: on the upper floor `from_stairs: true` (the first is called `Entrance`), and at the same
+  place in the lowest floor an `open` with `sill` 0.02 below that floor. The front door of the house has a negative `sill`.
+- **A terrace** is a floor with one room of type `terrace`. `height` is its parapet, a `slider` called `Entrance` its door,
+  `outside` the rect of the stair tower, `switches` a place for its switch on the tower.
+- **`site.json`** (lowest floor): `ground` (its height, negative), `parking` (`rect`, `level`), `plot` (corners, starting
+  at the road), `wall`, `gates` ([edge, from, to, leaves]), `roads`, `garden`, `trees` ([x, y, height, crown]) and `extra`, solids that no room explains:
+  columns, bands, a parking floor ([material, x0, y0, x1, y1, from, to], heights from the ground). Materials: plaster, wood, charcoal, brick, floor.
+- The house from outside is worked out from the plans (`engine/house/solids.py`). What is only on an elevation goes into `extra`.
+
+```bash
+FLAT=<lowest floor> bash $SKILL/engine/house/build.sh --look    # checks every floor, about a minute
+FLAT=<lowest floor> bash $SKILL/engine/house/build.sh           # all light, then flat.html
+```
+
+Go floor by floor: draw it back, show it, wait for a yes, furnish, show, then the light. Keep a list of questions: drawings of a
+house disagree with each other. Written sizes win over drawn lines; say which sheet you followed. A house is somebody's
+home: names, addresses and the architect's sheets stay out of the page and out of anything public.
+Ask for the sizes of a real lift: it needs a pit and headroom, and the plan does not show whether they are there.
+
 ## What went wrong before
 
 - **Doors and furniture.** A door that stands open is an obstacle. The first 2 BHK had 26 cm between the open bedroom
@@ -110,19 +142,36 @@ only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and sa
 - **Switches behind open doors** cannot be clicked. `is_behind_door` in `standing.py` rules those places out.
 - **Bright line along the walls by day.** The floor ran on under the walls, where daylight got at it. Indoors it now stops
   at the wall and continues only in the doorways (`doorways_in` in `shell.py`).
+  Ceilings do the same: they stop at the wall, at a beam and at the next rect of the room (`without` in `shell.py`).
+- **A pale strip on the beams at night** came from the faint night light hanging between them; it now hangs below them.
+- **A switch inside a column.** A column that stands out of the wall covers it; `switch_fits` looks in front as well.
+- **Landing in the swing of a door**: the door then will not open. Set `start` for that room in `plan.json`.
 - **Patches on bed covers.** The unwrapping cut the cloth along the bend and every piece was smoothed on its own.
   `keep_cloth_whole` in `lightmaps.py` lays each cover out in one piece.
 - **A dining table across the way.** In a compact flat you walk through the dining room to the bedrooms. A table or
   sideboard is only placed if you can still reach every door of the open hall (`leaves_a_way` in `placing.py`).
 - **A balcony door along two parts of an L-shaped room** crashed the curtains; test new rules on a hall of two rects.
+- **A dark dashed line at the top of a wall** was the edge of the balcony slab above, in the same plane as the wall. The page now
+  draws `ext` a hair further away. Do not guess at such a line: cast a ray through the pixel and list what it hits.
 - **Black crumbs at edges**: fill the gaps between map islands before any filter.
 - **Hundreds of shaders.** Room figures go into uniforms, never into shader code; otherwise the first visit takes a minute.
 - **Sun lamp stays visible at intensity 0.** Switching it off rebuilds every shader at sunset.
+- **A sky light in a group that moves down shines upwards.** three takes the direction of a hemisphere light from where it
+  stands in the world; in a house whose ground lies below the floor, floors went black and ceilings blue. Keep it out of the group.
+- **Two homes on one floor**: every front door needs its own `open` in the staircase of the lowest floor, or a wall stands behind it.
+- **A lift** takes the well: no lamps in there. Blender builds the glass shaft (`stairs.py`), the page the car and its doors
+  (`lift.js`), because they move.
+- **A staircase that rises above the floor you look at** fills the view from above; the page cuts it off there (`cutOff`).
+- **A terrace lit like a room was far too bright** beside the house. Out there the page draws the house around you and halves the
+  daylight on the terrace (`OUTSIDE` in `daylight.js`).
+- **Lamps that light nothing**: the light of a globe sits below it. On a floor or a table that is inside the wood; use `lantern`.
+- **Two models of one wall** (the house from outside, the rooms from inside) flicker or show the wrong light. Mark the
+  outside model's copy with `@s` or `@1` in `house.json`, and the page hides it while you walk.
 - **Greens** come out more saturated in the page than in Blender; keep them muted.
 
 ## Limits
 
-One level, right-angled walls, flat ceilings. The view outside is invented. Rules cover the usual Indian flat; they know
+Right-angled walls, flat ceilings, one kind of stairs. The view outside is invented. Rules cover the usual Indian flat; they know
 one style (warm contemporary: lime plaster, walnut, cane, travertine, brass, olive and terracotta). Rooms under about
 2.4 m across may not take a bed by rule: place it by hand. Cities with summer time: set `tz` for the season you show.
 The bed throws show faint square seams up close.

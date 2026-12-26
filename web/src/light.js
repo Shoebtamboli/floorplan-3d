@@ -4,10 +4,10 @@
 // lamps and one for each neighbour's lamps. The shader multiplies each by how far that lamp is on.
 // Things without maps (doors, plants, curtains) take the average light of their room instead.
 import * as THREE from 'three'
-import { day } from './daylight.js'
+import { OUTSIDE, day } from './daylight.js'
 import { POLISHED, reflection } from './floor-reflection.js'
 import { openness } from './movables.js'
-import { LAMP_COLOUR, level, packed, plan, surroundings } from './setup.js'
+import { LAMP_COLOUR, floorOf, floors, level, packed, plan, surroundings } from './setup.js'
 import { lightMaps } from './textures.js'
 
 const NO_LIGHT = { night: [0.02, 0.03, 0.06], own: [0, 0, 0], day: [0.1, 0.11, 0.12], nb: [] }
@@ -122,12 +122,14 @@ function declarations(neighbours, isBaked, maps, polish) {
 const vector = (values) => ({ value: new THREE.Vector3(...values) })
 const upToSix = (values) => ({ value: Array.from({ length: 6 }, (_, i) => values[i] || 0) })
 
+const isOutside = (room) => plan.types[room] === 'terrace'
+
 /** The figures of one room go in as values, not as code: then all rooms share a few shaders. */
 function roomValues(room, neighbours, isBaked) {
   const values = {
     ownLevel: level[room] || { value: 0 },
     lampColour: { value: LAMP_COLOUR },
-    skyLight: day.skyLight,
+    skyLight: isOutside(room) ? day.skyLightOutside : day.skyLight,
     night: day.night,
     sunBounce: day.sunBounce[room] || { value: new THREE.Vector3() },
   }
@@ -159,7 +161,7 @@ export function lightLike(room, material, isBaked) {
   const isSheer = material.name === 'sheer'
   const values = roomValues(room, neighbours, isBaked)
   if (polish) {
-    values.reflectionOn = reflection.isOn
+    values.reflectionOn = reflection.isOn[Math.max(0, floors.indexOf(floorOf[room]))]
     values.reflectionPicture = reflection.picture
     values.reflectionMatrix = reflection.matrix
   }
@@ -182,7 +184,8 @@ export function lightLike(room, material, isBaked) {
         irradiance += light * PI;
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness)
           * (.015 + min(dot(light, vec3(.33)), 1.2) * .34)${polish ? ' * (1. - reflectionOn)' : ''};
-        ${polish ? reflectedRoom(polish) : ''}`,
+        ${polish ? reflectedRoom(polish) : ''}
+        ${isOutside(room) ? `reflectedLight.directDiffuse *= ${number(OUTSIDE)}; reflectedLight.directSpecular *= ${number(OUTSIDE)};` : ''}`,
       )
     if (polish)
       shader.vertexShader =
@@ -194,6 +197,6 @@ export function lightLike(room, material, isBaked) {
         )
   }
   const polishKey = polish ? `${polish.strength}/${polish.blur}` : ''
-  material.customProgramCacheKey = () => [neighbours.length, isBaked, polishKey, isSheer].join()
+  material.customProgramCacheKey = () => [neighbours.length, isBaked, polishKey, isSheer, isOutside(room)].join()
   return material
 }

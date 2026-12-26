@@ -1,11 +1,13 @@
 // Mouse, touch, keyboard and joystick.
 import * as THREE from 'three'
 import { frameCamera } from './above.js'
+import { floorAt, isBelow } from './floors.js'
 import { reflectionTarget } from './floor-reflection.js'
+import { fitHouse } from './house/house.js'
 import { openOrShut } from './movables.js'
 import { flipSwitch } from './panel.js'
 import { $, camera, ceilings, clickable, plan, redraw, renderer, state } from './setup.js'
-import { goTo, joystick, me, pressedKeys, roomAt } from './walk.js'
+import { goTo, joystick, me, pressedKeys, roomAt, roomHere } from './walk.js'
 
 const canvas = renderer.domElement
 const raycaster = new THREE.Raycaster()
@@ -28,6 +30,15 @@ function roomToSwitch(hit) {
   if (!hit || hit.distance >= 6) return null
   const { kind, name = '', room } = hit.object.userData
   return kind === 'switch' || name.startsWith('glow') ? room : null
+}
+
+/** Outside on the ground there is nothing to hit but the ground itself. */
+function groundAhead() {
+  if (state.mode !== 'walk' || !isBelow(me.z)) return null
+  const { origin, direction } = raycaster.ray
+  const distance = (me.z - origin.y) / direction.y
+  if (!(distance > 0 && distance < 25)) return null
+  return { distance, point: raycaster.ray.at(distance, new THREE.Vector3()), object: { userData: {} } }
 }
 
 const clickActionOf = (hit) => (hit && hit.distance < 5 ? hit.object.userData.onClick : null)
@@ -77,7 +88,8 @@ function endDrag(event) {
   drag = null
   canvas.style.cursor = 'grab'
   const isClick = event.type === 'pointerup' && distance <= 6 && performance.now() - startedAt <= 500
-  const hit = isClick && hitAt(event)
+  if (!isClick || state.mode === 'outside') return
+  const hit = hitAt(event) || groundAhead()
   if (!hit) return
   if (state.mode === 'top') clickFromAbove(hit)
   else clickInside(hit)
@@ -86,14 +98,15 @@ canvas.addEventListener('pointerup', endDrag)
 canvas.addEventListener('pointercancel', endDrag)
 
 function clickFromAbove(hit) {
-  const room = roomAt(hit.point.x, hit.point.z)
+  const room = roomAt(hit.point.x, hit.point.z, state.shownFloor.level)
   if (room) goTo(room)
 }
 
 function clickInside(hit) {
   const room = roomToSwitch(hit)
   const onClick = clickActionOf(hit)
-  const isFloor = hit.point.y < 0.12
+  const floor = floorAt(hit.point.x, hit.point.z, hit.point.y)
+  const isFloor = floor !== null && Math.abs(hit.point.y - floor) < 0.2
   if (room) flipSwitch(room)
   else if (onClick) onClick()
   else if (isFloor) {
@@ -134,14 +147,14 @@ function useWhatIsAhead() {
 }
 
 function useNearestDoor() {
-  const distanceTo = ({ hinge }) => Math.hypot(hinge[0] - me.x, hinge[1] - me.y)
+  const distanceTo = ({ hinge, z = 0 }) => Math.hypot(hinge[0] - me.x, hinge[1] - me.y, (z - me.z) * 3)
   const nearest = plan.doors.reduce((best, door) => (distanceTo(door) < distanceTo(best) ? door : best))
   if (distanceTo(nearest) < 1.6) openOrShut(nearest.id)
 }
 
 /** L: the lamps of the room you are in. */
 function switchThisRoom() {
-  const room = roomAt(me.x, me.y)
+  const room = roomHere()
   if (room) flipSwitch(room)
 }
 
@@ -188,7 +201,9 @@ export function fitWindow() {
   const third = renderer.getPixelRatio() / 3
   reflectionTarget.setSize(Math.round(innerWidth * third), Math.round(innerHeight * third))
   camera.aspect = innerWidth / innerHeight
-  frameCamera()
+  if (state.mode === 'outside') camera.updateProjectionMatrix()
+  else frameCamera()
+  fitHouse()
   redraw()
 }
 addEventListener('resize', fitWindow)

@@ -71,6 +71,16 @@ ROOM_TYPE = {name: room["type"] for name, room in PLAN["rooms"].items()}
 OPENINGS = [(o["kind"], o["name"], to_local(o["rect"])) for o in PLAN["openings"]]
 OPENING = {o["name"]: o for o in PLAN["openings"]}  # with everything plan.json says about it
 RAILS = [to_local(rect) for rect in PLAN.get("rails", [])]
+# For houses. A room can reach higher than the others, or start lower: heights from this floor.
+ROOM_TOP = {name: room.get("top", CEILING) for name, room in PLAN["rooms"].items()}
+ROOM_BOTTOM = {name: room.get("bottom", 0) for name, room in PLAN["rooms"].items()}
+COLUMNS = [to_local(rect) for rect in PLAN.get("columns", [])]
+# rect, underside, and in a room that is higher than the others the ceiling it hangs from
+BEAMS = [(to_local(beam[:4]), beam[4], beam[5] if len(beam) > 5 else CEILING) for beam in PLAN.get("beams", [])]
+STAIR_DOORS = [to_local(o["rect"]) for o in PLAN["openings"] if o.get("from_stairs")]  # to an upper floor
+# the ways in: an upper floor with two homes has two
+ENTRANCES = [name for _, name, _ in OPENINGS if name == "Entrance" or OPENING[name].get("from_stairs")]
+OPEN_GROUND = [to_local(rect) for rect in PLAN.get("outside", [])]  # no wall here, whatever is next to it
 
 _rects = [rect for rects in ROOMS.values() for rect in rects]
 MIN_X, MIN_Y = min(rect[0] for rect in _rects), min(rect[1] for rect in _rects)
@@ -79,7 +89,11 @@ CENTER_X, CENTER_Y = (MIN_X + MAX_X) / 2, (MIN_Y + MAX_Y) / 2
 
 
 def is_open_air(room):
-    return ROOM_TYPE.get(room) in ("balcony", "utility")
+    return ROOM_TYPE.get(room) in ("balcony", "utility", "terrace")
+
+
+def has_roof(room):
+    return ROOM_TYPE.get(room) != "terrace"
 
 
 def nearest_room(x, y):
@@ -115,3 +129,8 @@ def opening_heights(kind, name):
         "slider": (0, 2.35),
     }[kind]
     return OPENING[name].get("sill", sill), OPENING[name].get("head", head)
+
+
+def passes_overhead(kind, name):
+    """An opening of a high room or a staircase that belongs to the floor above."""
+    return opening_heights(kind, name)[0] >= CEILING

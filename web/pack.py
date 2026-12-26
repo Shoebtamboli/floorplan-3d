@@ -1,6 +1,9 @@
 """Pack the light maps, textures, model and code into one self-contained <project>/flat.html.
 
 FLAT=<project folder> ~/.blueprint/venv/bin/python pack.py
+
+For a house, floors.json in the folder of the lowest floor names the others, each a project folder of its own:
+{"name": "1st floor", "above": [{"folder": "../2nd", "name": "2nd floor", "prefix": "2nd ", "level": 3.0}]}
 """
 
 import base64
@@ -24,26 +27,126 @@ random = np.random.default_rng(1)
 
 
 def main():
-    with open(f"{PROJECT}/scene.json") as file:
-        scene = json.load(file)
-    refuse_mismatched_light(scene)
+    data = pack_floor(PROJECT)
+    if os.path.exists(f"{PROJECT}/floors.json"):
+        with open(f"{PROJECT}/floors.json") as file:
+            floors = json.load(file)
+        start_house(data, floors["name"])
+        for floor in floors["above"]:
+            add_floor(data, floor)
+    data["tex"] = pack_surfaces()
+    if os.path.exists(f"{PROJECT}/house.json"):  # the whole house around this floor
+        with open(f"{PROJECT}/house.json") as file:
+            data["house"] = json.load(file)
+    write_page(PROJECT, json.dumps(data))
 
+
+def pack_floor(project):
+    with open(f"{project}/scene.json") as file:
+        scene = json.load(file)
+    refuse_mismatched_light(project, scene)
     maps, peaks, averages = {}, {}, {}
     for room, neighbours in scene["nb"].items():
-        maps[room], peaks[room], averages[room] = pack_room(room, neighbours)
-
-    with open(f"{PROJECT}/flat.glb", "rb") as file:
+        maps[room], peaks[room], averages[room] = pack_room(project, room, neighbours)
+    with open(f"{project}/flat.glb", "rb") as file:
         model = base64.b64encode(file.read()).decode()
-    data = dict(scene=scene, maps=maps, max=peaks, avg=averages, tex=pack_surfaces(), glb=model)
-    write_page(PROJECT, json.dumps(data))
+    return dict(scene=scene, maps=maps, max=peaks, avg=averages, glb=model)
+
+
+# ---------------------------------------------------------------- several floors
+
+
+def start_house(data, name):
+    scene = data["scene"]
+    with open(f"{PROJECT}/plan.json") as file:
+        plan = json.load(file)
+    # what this floor has above its own ceiling is the wall of a room upstairs
+    above = [-99, plan["height"] - 0.1, -99, 99, 99, 99]
+    scene["floors"] = [dict(name=name, level=0, prefix="", rooms=list(scene["rooms"]), col=scene["col"], shared=[above])]
+    data["models"] = [dict(glb=data.pop("glb"), floor=0, prefix="", openers=0)]
+    data["high"] = [rect for room in plan["rooms"].values() if room.get("top", 0) > plan["height"] for rect in room["rects"]]
+
+
+def add_floor(data, floor):
+    """Put an upper floor into the plan of the house: its rooms get a prefix, its heights count from the lowest floor."""
+    folder = os.path.normpath(f"{PROJECT}/{floor['folder']}")
+    prefix, level = floor["prefix"], floor["level"]
+    other, scene = pack_floor(folder), data["scene"]
+    new = other["scene"]
+
+    def named(room):  # a lamp of the floor below keeps its name
+        return prefix + room if room in new["rooms"] else room
+
+    for key in ("rooms", "types", "start"):
+        scene[key].update({named(room): value for room, value in new[key].items()})
+    scene["switch"].update({named(room): [x, y, z + level] for room, (x, y, z) in new["switch"].items()})
+    scene["nb"].update({named(room): [named(n) for n in near] for room, near in new["nb"].items()})
+    scene["one"] += [[named(room) for room in rooms] for rooms in new["one"]]
+    scene["glass"] += [[named(room), *rest] for room, *rest in new["glass"]]
+    for door in new["doors"]:
+        rooms = [named(room) if room else scene["stairs"]["room"] for room in door["rooms"]]
+        scene["doors"].append({**door, "id": prefix + door["id"], "rooms": rooms, "z": door["z"] + level})
+    openers = len(scene["openers"])
+    scene["openers"] += [{**one, "id": prefix + one["id"], "room": named(one["room"])} for one in new["openers"]]
+    for i in (0, 1):
+        scene["box"][i] = min(scene["box"][i], new["box"][i])
+        scene["box"][i + 2] = max(scene["box"][i + 2], new["box"][i + 2])
+    scene["floors"].append(
+        dict(
+            name=floor["name"],
+            level=level,
+            prefix=prefix,
+            rooms=[named(room) for room in new["rooms"]],
+            ways=ways_from_the_stairs(folder),
+            col=new["col"] + around_the_stairs(folder, scene["stairs"]),
+            shared=[[x0, -99, y0, x1, 99, y1] for x0, y0, x1, y1 in data["high"]],
+        )
+    )
+    for key in ("maps", "max", "avg"):
+        data[key].update({named(room): value for room, value in other[key].items()})
+    data["models"].append(dict(glb=other["glb"], floor=len(scene["floors"]) - 1, prefix=prefix, openers=openers))
+
+
+def ways_from_the_stairs(folder):
+    with open(f"{folder}/plan.json") as file:
+        return [o["rect"] for o in json.load(file)["openings"] if o.get("from_stairs")]
+
+
+def around_the_stairs(folder, stairs, wall=0.15):
+    """The walls of the staircase with a gap for every door of this floor, and the open well."""
+    doors = ways_from_the_stairs(folder)
+    x0, x1, x2, x3 = stairs["x"]
+    front, near, far, back = stairs["y"]
+    top, bottom = min(front, back), max(front, back)
+    walls = [
+        (x0 - wall, top - wall, x0, bottom + wall),
+        (x3, top - wall, x3 + wall, bottom + wall),
+        (x0, top - wall, x3, top),
+        (x0, bottom, x3, bottom + wall),
+    ]
+    for door in doors:
+        walls = [piece for wall in walls for piece in beside(wall, door)]
+    # a lift stands in the well: lift.js knows when you can get in
+    well = [] if stairs.get("lift") else [(x1, min(near, far), x2, max(near, far))]
+    return [list(rect) for rect in well + walls]
+
+
+def beside(wall, door):
+    """What is left of a wall when a door is cut into it."""
+    a, b, c, d = wall
+    ha, hb, hc, hd = max(a, door[0]), max(b, door[1]), min(c, door[2]), min(d, door[3])
+    if hc <= ha or hd <= hb:
+        return [wall]
+    rest = [(a, b, c, hb), (a, hd, c, d), (a, hb, ha, hd), (hc, hb, c, hd)]
+    return [r for r in rest if r[2] - r[0] > 1e-3 and r[3] - r[1] > 1e-3]
 
 
 # ---------------------------------------------------------------- the baked light
 
 
-def refuse_mismatched_light(scene):
+def refuse_mismatched_light(project, scene):
     """Blender lays the surfaces out anew in every run: light baked for another layout shows as black patches."""
-    wrong = [room for room in scene["nb"] if not light_belongs_to_model(scene, room)]
+    wrong = [room for room in scene["nb"] if not light_belongs_to_model(project, scene, room)]
     if wrong:
         raise SystemExit(
             f"The light does not belong to the model in: {', '.join(wrong)}. "
@@ -51,31 +154,31 @@ def refuse_mismatched_light(scene):
         )
 
 
-def light_belongs_to_model(scene, room):
-    layout = f"{PROJECT}/raw/{room}.uv.npz"
+def light_belongs_to_model(project, scene, room):
+    layout = f"{project}/raw/{room}.uv.npz"
     if not os.path.exists(layout):
         return False
     corners = np.round(np.load(layout)["uv"], 5)
     if hashlib.md5(corners.tobytes()).hexdigest() != scene["uv"][room]:
         return False
     lights = ["night", "day", room, *scene["nb"][room]]
-    return all(os.path.exists(f"{PROJECT}/raw/{room}__{light}.npy") for light in lights)
+    return all(os.path.exists(f"{project}/raw/{room}__{light}.npy") for light in lights)
 
 
-def read_light(room, light):
+def read_light(project, room, light):
     """The light in a room from "night", "day" or the lamps of a room, as baked."""
-    return np.load(f"{PROJECT}/raw/{room}__{light}.npy").astype(np.float32)[..., :3]
+    return np.load(f"{project}/raw/{room}__{light}.npy").astype(np.float32)[..., :3]
 
 
-def pack_room(room, neighbours):
+def pack_room(project, room, neighbours):
     """-> (pictures, the brightest value in each, the average light of the room)
 
     The pictures: night, own lamps, neighbours three to a picture (red, green, blue), daylight.
     """
-    night = read_light(room, "night")
-    own = read_light(room, room)
-    day = read_light(room, "day")
-    from_neighbours = [read_light(room, neighbour).mean(axis=2) for neighbour in neighbours]
+    night = read_light(project, room, "night")
+    own = read_light(project, room, room)
+    day = read_light(project, room, "day")
+    from_neighbours = [read_light(project, room, neighbour).mean(axis=2) for neighbour in neighbours]
 
     night_code, night_peak = encode(night, 2)
     own_code, own_peak = encode(own, 4)

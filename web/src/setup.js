@@ -12,6 +12,9 @@ export const $ = (selector) => document.querySelector(selector)
 export const packed = window.FLAT // light maps, textures and the model; see pack.py
 export const plan = packed.scene // rooms, doors, switches...; see engine/export.py
 export const ROOMS = Object.keys(plan.rooms)
+// A flat has one floor. In a house pack.py puts several into one plan; heights count from the first.
+export const floors = plan.floors || [{ level: 0, rooms: ROOMS, col: plan.col }]
+export const floorOf = Object.fromEntries(floors.flatMap((floor) => floor.rooms.map((room) => [room, floor])))
 Object.assign(PLACE, plan.place)
 
 const [left, top, right, bottom] = plan.box
@@ -40,6 +43,7 @@ export const state = {
   wasDark: null,
   sinceShadows: 0,
   framesToDraw: 3,
+  shownFloor: floors[0], // in the list of rooms and in the view from above
 }
 
 // ---------------------------------------------------------------- drawing
@@ -58,6 +62,10 @@ renderer.shadowMap.autoUpdate = false
 export const scene = new THREE.Scene()
 export const camera = new THREE.PerspectiveCamera(64, 1, 0.04, 900)
 camera.rotation.order = 'YXZ'
+
+// From above you look into one floor: what rises higher (the staircase) is cut off. Always one plane, so the shaders stay.
+export const cutOff = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4)
+if (plan.stairs) renderer.clippingPlanes = [cutOff]
 
 export const surroundings = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.15).texture
 
@@ -85,7 +93,10 @@ for (const room of ROOMS) {
 
 // ---------------------------------------------------------------- the sun
 
-const reach = Math.hypot(HALF_WIDTH, HALF_DEPTH) + 1.1
+const lowest = plan.stairs ? Math.min(...plan.stairs.landings) : 0
+const highest = plan.stairs ? Math.max(floors.at(-1).level, ...plan.stairs.landings) + 3.6 : 0
+export const MIDDLE_HEIGHT = (lowest + highest) / 2
+const reach = Math.hypot(HALF_WIDTH, HALF_DEPTH, (highest - lowest) / 2) + 1.1
 
 export const sun = new THREE.DirectionalLight(0xffffff, 0)
 sun.castShadow = true
@@ -94,16 +105,18 @@ sun.shadow.bias = -0.0005
 sun.shadow.normalBias = 0.012
 sun.shadow.radius = 2
 Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 90 })
-sun.target.position.set(CENTER_X, 0, CENTER_Y)
+sun.target.position.set(CENTER_X, MIDDLE_HEIGHT, CENTER_Y)
 scene.add(sun, sun.target)
 
 // ---------------------------------------------------------------- what model.js fills in
 
 export const flatGroup = new THREE.Group()
 scene.add(flatGroup)
+for (const floor of floors) flatGroup.add((floor.group = new THREE.Group()))
 
 export const clickable = []
 export const ceilings = [] // hidden in the view from above
+export const onlyFromAbove = [] // outer walls that another floor covers when you walk
 export const surroundingBlocks = [] // the rest of the building: only casts shadows
 export const lamps = [] // { material, room, strength }
 export const mirrors = [] // { mirror, room }

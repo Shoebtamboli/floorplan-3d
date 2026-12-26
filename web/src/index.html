@@ -129,9 +129,104 @@
       .pair .pill {
         padding: 0;
       }
+      #floors {
+        margin-bottom: 8px;
+      }
+      #floors:empty {
+        display: none;
+      }
+      #floors [aria-pressed='true'] {
+        background: rgba(255, 194, 122, 0.22);
+        border-color: var(--lamp);
+      }
+      #rooms li[hidden],
+      .tag[hidden] {
+        display: none;
+      }
       #modeBtn {
         width: 100%;
         margin-top: 8px;
+      }
+      /* a house: seen from outside first */
+      .only-house,
+      .only-outside,
+      .outside #panel,
+      .outside #menuBtn,
+      .outside #roomSwitch,
+      .outside #hint,
+      .outside #stick,
+      .outside .only-inside {
+        display: none !important;
+      }
+      .house .only-house {
+        display: flex !important;
+      }
+      .outside .only-outside {
+        display: flex !important;
+      }
+      .words {
+        position: fixed !important;
+        inset: 0;
+        pointer-events: none;
+      }
+      .size {
+        padding: 2px 7px;
+        border-radius: 5px;
+        background: #fff;
+        color: #a63200;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .size.level {
+        margin-left: 62px;
+        color: #26282c;
+      }
+      #views {
+        position: fixed;
+        left: 50%;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        gap: 6px;
+        max-width: calc(100vw - 20px);
+        overflow-x: auto;
+        padding: 6px;
+        border-radius: 14px;
+        background: var(--glass);
+        scrollbar-width: none;
+      }
+      #views button {
+        padding: 9px 14px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.07);
+        white-space: nowrap;
+      }
+      #views button:hover {
+        background: rgba(255, 255, 255, 0.16);
+      }
+      #views #goIn {
+        background: var(--lamp);
+        color: #201607;
+        font-weight: 600;
+      }
+      #goOut {
+        width: 100%;
+        margin-top: 8px;
+        align-items: center;
+        justify-content: center;
+      }
+      .outside #rose {
+        display: block !important;
+      }
+      #heading {
+        position: fixed;
+        left: 14px;
+        top: 118px;
+        padding: 3px 9px;
+        border-radius: 8px;
+        background: var(--glass);
+        font-size: 13px;
       }
       #roomSwitch {
         position: fixed;
@@ -139,6 +234,26 @@
         bottom: calc(18px + env(safe-area-inset-bottom));
         transform: translateX(-50%);
         white-space: nowrap;
+      }
+      #lift {
+        position: fixed;
+        left: 50%;
+        bottom: calc(76px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+        width: max-content;
+        max-width: calc(100% - 28px);
+      }
+      #lift[hidden],
+      .outside #lift {
+        display: none;
+      }
+      #lift [aria-current] {
+        border-color: var(--lamp);
+        color: var(--lamp);
       }
       #hint {
         position: fixed;
@@ -258,7 +373,9 @@
         margin-top: 8px;
         min-height: 36px;
       }
-      #auto {
+      #auto,
+      #sizes,
+      #trees {
         width: 20px;
         height: 20px;
         accent-color: var(--lamp);
@@ -278,6 +395,7 @@
       }
       .top #hint,
       .top #roomSwitch,
+      .top #lift,
       .top #stick {
         display: none !important;
       }
@@ -366,6 +484,9 @@
           right: 16px;
           transform: none;
         }
+        #lift {
+          bottom: calc(152px + env(safe-area-inset-bottom));
+        }
       }
       @media (max-width: 720px), (max-height: 560px) {
         #menuBtn {
@@ -380,6 +501,7 @@
         .open #panel {
           display: block;
         }
+        .open #lift,
         .open #roomSwitch {
           display: none;
         }
@@ -396,7 +518,12 @@
           width: 72px;
           height: 72px;
         }
-        .clock #rose {
+        #heading {
+          top: calc(144px + env(safe-area-inset-top));
+          left: 12px;
+        }
+        .clock #rose,
+        .clock #heading {
           display: none !important;
         }
         #clockBox {
@@ -458,17 +585,29 @@
         <select id="face"></select
       ></label>
       <p id="compassNote" class="small" hidden>Direction not confirmed: set it here.</p>
-      <label>Lights on by themselves at dusk <input id="auto" type="checkbox" /></label>
+      <label class="only-inside">Lights on by themselves at dusk <input id="auto" type="checkbox" /></label>
+      <label class="only-outside">Measurements <input id="sizes" type="checkbox" /></label>
+      <label class="only-outside">Trees <input id="trees" type="checkbox" checked /></label>
     </section>
     <button id="menuBtn" class="pill" aria-expanded="false" aria-controls="panel">Rooms</button>
     <nav id="panel" aria-label="Rooms and lights">
       <h1>Rooms and lights</h1>
+      <div id="floors" class="pair"></div>
       <ul id="rooms"></ul>
       <div class="pair">
         <button id="allOn" class="pill">All on</button><button id="allOff" class="pill">All off</button>
       </div>
       <button id="modeBtn" class="pill">View from above</button>
+      <button id="goOut" class="pill only-house">See the house from outside</button>
     </nav>
+    <nav id="views" class="only-outside" aria-label="Views">
+      <button id="goIn">Go inside</button><button data-view="corner">Corner</button
+      ><button data-view="street">From the street</button><button data-view="front">Front</button
+      ><button data-view="left">Left</button><button data-view="back">Back</button
+      ><button data-view="right">Right</button><button data-view="above">Above</button>
+    </nav>
+    <span id="heading" class="only-outside"></span>
+    <div id="lift" role="group" aria-label="Lift" hidden></div>
     <button id="roomSwitch" class="pill" hidden></button>
     <div id="stick" aria-hidden="true"><i></i></div>
     <svg id="rose" viewBox="0 0 100 100" role="img" aria-label="Compass">
@@ -482,9 +621,16 @@
         <text x="14" y="50">W</text>
       </g>
     </svg>
-    <div id="load" role="status">Loading your flat… The first visit takes a little longer.</div>
+    <div id="load" role="status">Loading… The first visit takes a little longer.</div>
     <script>
       window.FLAT=/*DATA*/
+    </script>
+    <script>
+      addEventListener('error', () => {
+        if (document.body.classList.contains('ready')) return
+        document.querySelector('#load').textContent =
+          'This browser cannot show 3D right now. Restart it, or open the page in Chrome, Safari or Edge.'
+      })
     </script>
     <script>
       /*APP*/

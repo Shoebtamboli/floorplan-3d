@@ -1,10 +1,13 @@
 // Everything the clock changes: the sun, the colours of the sky, the daylight in the rooms, the exposure.
 import * as THREE from 'three'
-import { CENTER_X, CENTER_Y, ROOMS, plan, sun } from './setup.js'
+import { CENTER_X, CENTER_Y, MIDDLE_HEIGHT, ROOMS, plan, sun } from './setup.js'
 import { sunAt } from './sun.mjs'
 
 const colour = (red, green, blue) => new THREE.Vector3(red, green, blue)
 const black = () => ({ value: colour(0, 0, 0) })
+
+// Indoors the daylight is brighter than it is, as eyes see it. Under the open sky, beside the house itself, it is not.
+export const OUTSIDE = 0.38
 
 // The { value } objects go straight into the shaders: change what is inside, never the objects.
 export const day = {
@@ -16,6 +19,7 @@ export const day = {
   skyAtSun: black(), // the horizon under the sun
   skyOpposite: black(), // and across from it
   skyLight: black(), // the daylight that enters the rooms
+  skyLightOutside: black(), // and on a terrace, see OUTSIDE
   sunDirection: { value: colour(0, 1, 0) },
   sunColour: black(),
   sunBounce: Object.fromEntries(ROOMS.map((room) => [room, black()])), // sun thrown back by the floor
@@ -125,6 +129,7 @@ function setSky(height) {
   day.skyAtSun.value.lerpVectors(below.atSun, above.atSun, share)
   day.skyOpposite.value.lerpVectors(below.opposite, above.opposite, share)
   day.skyLight.value.lerpVectors(below.light, above.light, share)
+  day.skyLightOutside.value.copy(day.skyLight.value).multiplyScalar(OUTSIDE)
   day.exposure = THREE.MathUtils.lerp(below.exposure, above.exposure, share)
 }
 
@@ -135,7 +140,7 @@ function setSun(height) {
   const red = Math.max(strength.x, 1e-4)
   sun.color.setRGB(1, strength.y / red, strength.z / red)
   sun.intensity = height > -0.6 ? strength.x : 0
-  sun.position.set(CENTER_X + direction.x * 40, Math.max(0.6, direction.y * 40), CENTER_Y + direction.z * 40)
+  sun.position.set(CENTER_X + direction.x * 40, MIDDLE_HEIGHT + Math.max(0.6, direction.y * 40), CENTER_Y + direction.z * 40)
 }
 
 // ---------------------------------------------------------------- sun on the floor lights the whole room
@@ -151,6 +156,7 @@ function setSunBounce(height) {
 }
 
 function addSunThrough([room, width, depth, head, sill, outX, outY]) {
+  if (plan.types[room] === 'terrace') return // no walls to throw it back
   const direction = day.sunDirection.value
   const towardsSun = outX * direction.x + outY * direction.z
   if (towardsSun <= 0.02) return

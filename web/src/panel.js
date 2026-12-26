@@ -1,7 +1,7 @@
 // The list of rooms with their switches, and the buttons beside it.
-import { roomTags, setMode } from './above.js'
-import { $, ROOMS, isOn, plan, redraw, state, switchLights } from './setup.js'
-import { goTo, me, roomAt } from './walk.js'
+import { nameOf, roomTags, setMode } from './above.js'
+import { $, ROOMS, floorOf, floors, isOn, plan, redraw, state, switchLights } from './setup.js'
+import { goTo, me, roomAt, roomHere } from './walk.js'
 
 export const roomRows = {}
 
@@ -10,7 +10,7 @@ for (const room of ROOMS) {
 
   const name = document.createElement('button')
   name.className = 'go'
-  name.textContent = room
+  name.textContent = nameOf(room)
   name.onclick = () => {
     goTo(room)
     document.body.classList.remove('open')
@@ -27,6 +27,27 @@ for (const room of ROOMS) {
   roomRows[room] = { row, lightSwitch }
 }
 
+// ---------------------------------------------------------------- one list for each floor
+
+for (const floor of floors.length > 1 ? floors : []) {
+  const tab = document.createElement('button')
+  tab.className = 'pill'
+  tab.textContent = floor.name
+  tab.onclick = () => {
+    showFloor(floor)
+    if (state.mode === 'top') setMode('top')
+  }
+  $('#floors').append(tab)
+  floor.tab = tab
+}
+
+export function showFloor(floor) {
+  state.shownFloor = floor
+  for (const { tab } of floors) tab?.setAttribute('aria-pressed', tab === floor.tab)
+  for (const room of ROOMS) roomRows[room].row.hidden = floorOf[room] !== floor
+}
+showFloor(floors[0])
+
 export function flipSwitch(room, on = !isOn[room]) {
   isOn[room] = on
   showSwitches()
@@ -41,7 +62,7 @@ export function showSwitches() {
     switchLights[room]?.color.set(isOn[room] ? 0xfff0d8 : 0xffa24a)
   }
   const button = $('#roomSwitch')
-  const room = state.mode === 'walk' && roomAt(me.x, me.y)
+  const room = state.mode === 'walk' && roomHere()
   button.hidden = !room
   if (!room) return
   button.textContent = `${room}: ${isOn[room] ? 'turn off' : 'turn on'}`
@@ -52,14 +73,15 @@ export function switchAll(on) {
   for (const room of ROOMS) flipSwitch(room, on)
 }
 
-$('#allOn').onclick = () => switchAll(true)
-$('#allOff').onclick = () => switchAll(false)
+const switchFloor = (on) => state.shownFloor.rooms.forEach((room) => flipSwitch(room, on))
+$('#allOn').onclick = () => switchFloor(true)
+$('#allOff').onclick = () => switchFloor(false)
 $('#roomSwitch').onclick = (event) => flipSwitch(event.currentTarget.dataset.room)
 
 $('#modeBtn').onclick = () => {
   if (state.mode === 'walk') setMode('top')
-  else if (roomAt(me.x, me.y)) setMode('walk')
-  else goTo(plan.entry)
+  else if (floorOf[roomAt(me.x, me.y)] === state.shownFloor) setMode('walk')
+  else goTo(state.shownFloor === floors[0] ? plan.entry : state.shownFloor.rooms[0])
   showSwitches()
 }
 

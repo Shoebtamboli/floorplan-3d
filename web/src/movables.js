@@ -1,6 +1,6 @@
 // Everything that opens and shuts: room doors, cupboards, wardrobes, the fridge.
 import * as THREE from 'three'
-import { BODY_RADIUS, flatGroup, plan, redraw, redrawShadows } from './setup.js'
+import { BODY_RADIUS, floorOf, plan, redraw, redrawShadows } from './setup.js'
 
 const angleOf = ([x, y]) => Math.atan2(-y, x)
 const shortestTurn = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle))
@@ -12,7 +12,7 @@ export const movables = {}
 function addMovable(spec, turn, isDoor) {
   const group = new THREE.Group()
   group.position.set(spec.hinge[0], 0, spec.hinge[1])
-  flatGroup.add(group)
+  floorOf[spec.room || spec.rooms.find((room) => room && room !== plan.stairs?.room) || plan.entry].group.add(group)
   movables[spec.id] = { ...spec, width: spec.w, group, isDoor, turn, moved: 0, target: 0 }
 }
 

@@ -7,7 +7,7 @@ import bkit as K
 
 from flat.boxes import DIRECTION, footprint, plan_box, point3d_at, point_at, soft_edge, wall_box, yaw_of
 from flat.furniture.arranged import console, corner_plant, desk, drapes
-from flat.furniture.bath import bath, toilet_seat
+from flat.furniture.bath import bath, jacuzzi, shower, toilet_seat, vanity
 from flat.furniture.bedroom import (
     CLOTHES,
     GAP,
@@ -34,6 +34,7 @@ from flat.furniture.extras import (
 from flat.furniture.kitchen import counter, fridge
 from flat.furniture.media import television
 from flat.furniture.openers import OPENERS, mark_part
+from flat.furniture.outdoor import lamp_string, lantern, lounger, planter, sunshade, swing
 from flat.furniture.seating import dining_chair, lounge_chair, sofa
 from flat.lighting import (
     GLOW_STRENGTH,

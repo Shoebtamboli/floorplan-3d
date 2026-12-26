@@ -1,0 +1,51 @@
+{
+ "title": "1st floor",
+ "place": {"name": "Pune", "lat": 18.52, "lon": 73.86, "tz": 5.5, "zone": "Asia/Kolkata"},
+ "faces": {"room": "Road side", "side": "S", "bearing": 180},
+ "origin": [0, 0],
+ "railing": {"curb": 0.15, "top": 1.1, "posts": 1.3},
+ "looks": {"ext": [0.86, 0.85, 0.82], "upvc": [0.03, 0.03, 0.033]},
+ "height": 2.85,
+ "stairs": {
+  "room": "Stairs",
+  "x": [4.5, 5.5, 7.0, 8.0],
+  "y": [-5.25, -6.55, -8.05, -9.05],
+  "steps": 5,
+  "flights": [{"base": -2.85, "rise": 2.85, "winders": 2}, {"base": 0, "rise": 3.0, "winders": 2}, {"base": 3.0, "rise": 3.0, "winders": 2}],
+  "landings": [-2.85, 0, 3.0, 6.0],
+  "lift": {"names": ["Ground", "1st floor", "2nd floor", "Terrace"]}
+ },
+ "rooms": {
+  "Stairs": {"type": "stairs", "rects": [[4.5, -9.05, 8.0, -5.25]], "bottom": -2.85, "top": 8.55},
+  "Living": {"type": "living", "rects": [[0.15, -5.1, 7.0, -1.8]]},
+  "Dining": {"type": "dining", "rects": [[7.0, -5.1, 11.15, -2.75]]},
+  "Kitchen": {"type": "kitchen", "rects": [[7.15, -2.6, 11.15, -0.15]]},
+  "Balcony": {"type": "balcony", "rects": [[0.15, -1.65, 7.0, -0.15]]},
+  "Bedroom 1": {"type": "bedroom", "rects": [[1.7, -9.05, 4.35, -5.25], [0.15, -9.05, 1.7, -7.6]]},
+  "Toilet 1": {"type": "toilet", "rects": [[0.15, -7.45, 1.55, -5.25]]},
+  "Bedroom 2": {"type": "bedroom", "rects": [[8.15, -9.05, 11.15, -5.25]]}
+ },
+ "openings": [
+  {"kind": "door", "name": "Entrance", "rect": [4.35, -6.3, 4.5, -5.4], "sill": -2.85, "head": -0.73, "into": "Stairs", "hinge": "high"},
+  {"kind": "door", "name": "Living", "rect": [5.5, -5.25, 6.4, -5.1], "into": "Living", "hinge": "low"},
+  {"kind": "door", "name": "Bedroom 1", "rect": [3.3, -5.25, 4.2, -5.1], "into": "Bedroom 1", "hinge": "high"},
+  {"kind": "door", "name": "Toilet 1", "rect": [0.35, -5.25, 1.1, -5.1], "into": "Toilet 1", "hinge": "low"},
+  {"kind": "door", "name": "Bedroom 2", "rect": [8.35, -5.25, 9.25, -5.1], "into": "Bedroom 2", "hinge": "low"},
+  {"kind": "open", "name": "Kitchen", "rect": [7.6, -2.75, 9.0, -2.6]},
+  {"kind": "slider", "name": "Balcony", "rect": [2.2, -1.8, 5.2, -1.65]},
+  {"kind": "window", "name": "Living window", "rect": [0, -4.4, 0.15, -2.6]},
+  {"kind": "window", "name": "Dining window", "rect": [11.15, -4.7, 11.3, -3.2]},
+  {"kind": "window", "name": "Kitchen window", "rect": [8.2, -0.15, 10.0, 0], "sill": 1.05},
+  {"kind": "window", "name": "Bedroom 1 window", "rect": [1.9, -9.2, 3.7, -9.05], "sill": 0.45},
+  {"kind": "vent", "name": "Toilet 1 vent", "rect": [0, -6.6, 0.15, -6.0]},
+  {"kind": "window", "name": "Bedroom 2 window", "rect": [8.8, -9.2, 10.6, -9.05]},
+  {"kind": "window", "name": "Stair window 1", "rect": [4.6, -9.2, 5.5, -9.05], "sill": -1.35, "head": -0.25, "split": false},
+  {"kind": "window", "name": "Stair window 2", "rect": [4.6, -9.2, 5.5, -9.05], "sill": 1.5, "head": 2.6, "split": false},
+  {"kind": "window", "name": "Stair window 3", "rect": [4.6, -9.2, 5.5, -9.05], "sill": 4.5, "head": 5.6, "split": false},
+  {"kind": "window", "name": "Stair window 4", "rect": [4.6, -9.2, 5.5, -9.05], "sill": 7.1, "head": 8.2, "split": false},
+  {"kind": "open", "name": "Door to the 2nd floor", "rect": [5.5, -5.25, 6.4, -5.1], "sill": 2.98, "head": 5.12},
+  {"kind": "open", "name": "Door to the terrace", "rect": [5.2, -5.25, 7.2, -5.1], "sill": 6.0, "head": 8.12}
+ ],
+ "rails": [[0.15, -0.15, 7.0, 0], [0, -1.65, 0.15, -0.0]],
+ "start": {"Stairs": [5.0, -5.9, 5.0, -8.6]}
+}

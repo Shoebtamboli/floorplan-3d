@@ -1,10 +1,12 @@
 // Date and time, the direction the flat faces, and how your eyes adjust to the light.
 import * as THREE from 'three'
 import { day, setDay } from './daylight.js'
+import { lightHouse } from './house/house.js'
 import { averageLight } from './light.js'
 import { switchAll } from './panel.js'
-import { $, level, plan, redraw, redrawShadows, state } from './setup.js'
+import { $, level, packed, plan, redraw, redrawShadows, state } from './setup.js'
 import { PLACE, riseSet } from './sun.mjs'
+import { me } from './walk.js'
 
 const DIRECTIONS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west']
 
@@ -59,6 +61,7 @@ export function momentNow() {
 export function setTime(change = {}, moveShadows = true) {
   Object.assign(moment, change)
   setDay(moment, state.facing)
+  lightHouse()
 
   const isDark = day.height < -1
   const justChanged = state.wasDark !== null && isDark !== state.wasDark
@@ -104,14 +107,21 @@ export function playDay(seconds) {
 
 // ---------------------------------------------------------------- your eyes
 
+/** On the ground between the columns, where the light is dim. */
+function isUnderHouse() {
+  const [left, top, right, bottom] = packed.house?.ground.floor.rect ?? [0, 0, 0, 0]
+  return me.x > left && me.x < right && me.y > top && me.y < bottom
+}
+
 /** Indoors by day the picture opens up, on the balcony it closes down. After dark it stays put. */
 export function wantedExposure() {
   const { room } = state
-  if (state.mode === 'top' || !room) return day.exposure
+  if (state.mode === 'top') return day.exposure
+  if (!room) return day.exposure * (isUnderHouse() ? 1.7 : 1)
 
   const average = averageLight[room]
   let light =
-    average.day[1] * day.skyLight.value.y +
+    average.day[1] * (plan.types[room] === 'terrace' ? day.skyLightOutside : day.skyLight).value.y +
     day.sunBounce[room].value.y * 0.7 +
     average.own[1] * level[room].value * 0.8
   plan.nb[room].forEach((neighbour, i) => {
@@ -136,6 +146,7 @@ $('#nowBtn').textContent = `Now in ${PLACE.name}`
 $('#facing').textContent = `${plan.faces.room || 'Lower side of the plan'} faces`
 $('#compassNote').hidden = plan.faces.bearing != null
 DIRECTIONS.forEach((name, i) => $('#face').add(new Option(name, i * 45)))
+if (plan.faces.bearing % 45) $('#face').add(new Option(`As on the plan (${plan.faces.bearing}°)`, plan.faces.bearing), 0)
 $('#face').value = (state.facing - plan.faces.off + 720) % 360
 
 $('#play').onclick = () => setPlaying(!state.playing)

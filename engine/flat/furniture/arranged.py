@@ -4,14 +4,14 @@ from flat.boxes import footprint, point_at, wall_box
 from flat.furniture.decor import books, picture, plant, reading_lamp, rod, vase
 from flat.furniture.seating import dining_chair
 from flat.placing import OPPOSITE, cell_at, door_dist, is_free, reserve, within
-from flat.project import OPENINGS, ROOMS, is_open_air, sides
+from flat.project import OPENINGS, ROOMS, is_open_air, opening_heights, sides
 from flat.shapes import drape
 
 
 def drapes(room, h=2.66, both=True):
     """Curtains on every window and balcony door of a room, from the room's side."""
     for k, n, q in OPENINGS:
-        if k not in ("window", "slider"):
+        if k not in ("window", "slider") or opening_heights(k, n)[0] > 2:
             continue
         for (rm, d), (o2, _) in (sides(q), sides(q)[::-1]):
             if rm != room or not (o2 is None or is_open_air(o2)):

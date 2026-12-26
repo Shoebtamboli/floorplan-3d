@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { POLISHED, withoutReflection } from './floor-reflection.js'
+import { buildLift } from './lift.js'
 import { materialFor, modelMaterial } from './materials.js'
 import { movables, openOrShut } from './movables.js'
 import { outside } from './outside.js'
@@ -15,7 +16,10 @@ import {
   ceilings,
   clickable,
   flatGroup,
+  floorOf,
+  floors,
   mirrors,
+  onlyFromAbove,
   packed,
   plan,
   polishedFloors,
@@ -27,14 +31,20 @@ import { coastPicture, switchTelevision } from './television.js'
 import { allTexturesLoaded } from './textures.js'
 
 export async function loadModel() {
-  for (const part of await readParts()) (addPart[part.kind] || addFurnishing)(part)
+  for (const model of packed.models || [{ glb: packed.glb, floor: 0, prefix: '', openers: 0 }])
+    for (const part of await readParts(model)) (addPart[part.kind] || addFurnishing)(part)
   for (const [room, spot] of Object.entries(plan.switch)) addSwitchPad(room, spot)
+  addLid()
+  buildLift()
   await allTexturesLoaded()
 }
 
-/** Every mesh of the model as { kind, room, index, name, geometry, material }, in plan coordinates. */
-async function readParts() {
-  const bytes = Uint8Array.from(atob(packed.glb), (character) => character.charCodeAt(0))
+/**
+ * Every mesh of one floor as { kind, room, index, name, geometry, material, floor }, in plan coordinates.
+ * Upper floors: their rooms carry a prefix and their cupboard doors are counted on from the floors below.
+ */
+async function readParts({ glb, floor, prefix, openers }) {
+  const bytes = Uint8Array.from(atob(glb), (character) => character.charCodeAt(0))
   const model = await new GLTFLoader().parseAsync(bytes.buffer, '')
   model.scene.updateMatrixWorld(true)
 
@@ -45,12 +55,44 @@ async function readParts() {
     while (top.parent && top.parent !== model.scene) top = top.parent
     // three.js strips "|" from names, so ask the file itself
     const { nodes } = model.parser.associations.get(top)
-    const [kind, room, index] = model.parser.json.nodes[nodes].name.split('|')
-    const name = object.material.name.replace(/^m:/, '').replace(/\.\d+$/, '')
+    const [kind, ownRoom, ownIndex] = model.parser.json.nodes[nodes].name.split('|')
+    const room = ownRoom && prefix + ownRoom
+    const index = kind === 'part' ? Number(ownIndex) + openers : ownIndex
+    let name = object.material.name.replace(/^m:/, '').replace(/\.\d+$/, '')
+    if (name.startsWith('glow ')) name = name.replace(/^glow \S+ /, (start) => start + prefix)
     const geometry = object.geometry.applyMatrix4(object.matrixWorld)
-    parts.push({ kind, room, index, name, geometry, material: object.material })
+    geometry.translate(0, floors[floor].level, 0)
+    parts.push({ kind, room, index, name, geometry, material: object.material, floor: floors[floor] })
   })
   return parts
+}
+
+/**
+ * Rooms have no roof: a ceiling only shows from below. Where the stairs go on to a terrace you would look down into
+ * the top floor, so an unseen lid keeps its rooms from being drawn there and the terrace of the house stays.
+ */
+function addLid() {
+  if (!plan.stairs) return
+  const { x, y, landings } = plan.stairs
+  const level = Math.max(...landings)
+  if (level < floors.at(-1).level + 1) return
+  const [left, top, right, bottom] = plan.box
+  const [near, far] = [Math.min(y[0], y[3]) - 0.14, Math.max(y[0], y[3]) + 0.14]
+  const [from, to] = [x[0] - 0.14, x[3] + 0.14]
+  const material = new THREE.MeshBasicMaterial({ colorWrite: false })
+  for (const [x0, y0, x1, y1] of [
+    [left - 2, top - 2, from, bottom + 2],
+    [to, top - 2, right + 2, bottom + 2],
+    [from, top - 2, to, near],
+    [from, far, to, bottom + 2],
+  ]) {
+    const lid = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, y1 - y0), material)
+    lid.rotation.x = -Math.PI / 2 // seen from above only
+    lid.position.set((x0 + x1) / 2, level - 0.01, (y0 + y1) / 2)
+    lid.renderOrder = -1
+    surroundingBlocks.push(lid) // gone in the view from above
+    flatGroup.add(lid)
+  }
 }
 
 function makeMesh({ kind, room, name, geometry }, material) {
@@ -72,6 +114,7 @@ const addPart = {
 
 /** One quarter of the town, turned around the flat four times. */
 function addCity(part) {
+  if (packed.house) return // a house shows its own street
   const material = part.name === 'trees' ? outside.treeMaterial : outside.cityMaterial
   const up = new THREE.Vector3(0, 1, 0)
   const center = new THREE.Vector3(CENTER_X, 0, CENTER_Y)
@@ -170,7 +213,7 @@ function addSwitch(part) {
   mesh.castShadow = true
   mesh.receiveShadow = true
   clickable.push(mesh)
-  flatGroup.add(mesh)
+  part.floor.group.add(mesh)
 }
 
 /** A generous invisible pad over each small switch, so it is easy to hit. */
@@ -181,7 +224,7 @@ function addSwitchPad(room, [x, y, height]) {
   )
   pad.position.set(x, height, y)
   pad.userData = { kind: 'switch', room }
-  flatGroup.add(pad)
+  floorOf[room].group.add(pad)
   clickable.push(pad)
 }
 
@@ -191,6 +234,7 @@ const CLICKABLE_KINDS = ['room', 'model', 'ext', 'in']
 
 function addFurnishing(part) {
   const { kind, room, name } = part
+  if (kind === 'ext' && part.floor.shared) return addOuterWalls(part)
   const isRoom = kind === 'room'
   const material =
     kind === 'model'
@@ -206,7 +250,33 @@ function addFurnishing(part) {
   if (kind === 'fx') mesh.renderOrder = 2
   if (isRoom && POLISHED[name]) polishedFloors.push(mesh)
   if (name.startsWith('pic')) stretchPicture(part.geometry)
-  flatGroup.add(mesh)
+  part.floor.group.add(mesh)
+}
+
+/** Where this floor touches another, both have the same wall: this side of it only shows in the view from above. */
+function addOuterWalls(part) {
+  const { index, attributes } = part.geometry
+  const isShared = (corner) => {
+    const at = [attributes.position.getX(corner), attributes.position.getY(corner), attributes.position.getZ(corner)]
+    return part.floor.shared.some((box) => at.every((v, i) => v > box[i] - 0.01 && v < box[i + 3] + 0.01))
+  }
+  const kept = []
+  const shared = []
+  for (let i = 0; i < index.count; i += 3) {
+    const triangle = [index.getX(i), index.getX(i + 1), index.getX(i + 2)]
+    ;(triangle.every(isShared) ? shared : kept).push(...triangle)
+  }
+  for (const [triangles, isShared_] of [
+    [kept, false],
+    [shared, true],
+  ]) {
+    const geometry = part.geometry.clone().setIndex(triangles)
+    const mesh = makeMesh({ ...part, geometry }, materialFor(part.name, '', false))
+    mesh.castShadow = mesh.receiveShadow = !isShared_
+    if (isShared_) onlyFromAbove.push(mesh)
+    else clickable.push(mesh)
+    part.floor.group.add(mesh)
+  }
 }
 
 function addTelevision(part, mesh) {
@@ -233,7 +303,7 @@ function stretchPicture({ attributes: { position, uv } }) {
 }
 
 /** The side of a thin box that looks into its room: how large it is, and how to put a plane just before it. */
-function flatFace({ geometry, room }) {
+function flatFace({ geometry, room, floor }) {
   const box = new THREE.Box3().setFromBufferAttribute(geometry.attributes.position)
   const center = box.getCenter(new THREE.Vector3())
   const size = box.getSize(new THREE.Vector3())
@@ -250,7 +320,7 @@ function flatFace({ geometry, room }) {
       plane.position.z += direction * (size.z / 2 + gap)
       plane.rotation.y = direction > 0 ? 0 : Math.PI
     }
-    flatGroup.add(plane)
+    floor.group.add(plane)
   }
   return { width: looksAlongX ? size.z : size.x, height: size.y, place }
 }

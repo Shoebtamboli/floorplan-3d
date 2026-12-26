@@ -1,0 +1,17 @@
+{
+ "name": "1st floor",
+ "above": [
+  {
+   "folder": "../2nd",
+   "name": "2nd floor",
+   "prefix": "2nd ",
+   "level": 3.0
+  },
+  {
+   "folder": "../terrace",
+   "name": "Terrace",
+   "prefix": "",
+   "level": 6.0
+  }
+ ]
+}

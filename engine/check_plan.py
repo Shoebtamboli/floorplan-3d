@@ -10,8 +10,8 @@ O = p["openings"]
 W = 0.15
 bad = []
 warn = []
-TYPES = "living dining kitchen bedroom master study pooja toilet passage lobby utility balcony store".split()
-OUT = ("balcony", "utility")
+TYPES = "living dining kitchen bedroom master study pooja toilet passage lobby utility balcony store stairs terrace".split()
+OUT = ("balcony", "utility", "terrace")
 rs = [(n, r) for n, v in R.items() for r in v["rects"]]
 ov = lambda a, b: (min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1]))
 for n, v in R.items():
@@ -73,12 +73,13 @@ for o in O:
     th = min(r[2] - r[0], r[3] - r[1])
     if not 0.05 < th < 0.4:
         bad.append(f"{n}: is {th:.2f} m through the wall")
-    if any(a is None and b for a, b in q):
+    underground = O[[o["name"] for o in O].index(n)].get("sill", 0) < 0  # it only passes rooms of this floor
+    if not underground and any(a is None and b for a, b in q):
         bad.append(f"{n}: runs past the edge of {[b for a, b in q if not a and b][0]}")
     elif not any(a for a, _ in q):
         bad.append(f"{n}: touches no room (it must fill the wall exactly, from face to face)")
     a, b = q[0][0], q[1][0]
-    if k in ("door", "open", "slider") and n != "Entrance":
+    if k in ("door", "open", "slider") and n != "Entrance" and not o.get("from_stairs"):
         if a and b:
             links[a].add(b)
             links[b].add(a)
@@ -92,8 +93,8 @@ for a, q in rs:
         if a != b and min(x, y) > -0.02 and max(x, y) > 0.5:
             links[a].add(b)
 if not bad:
-    e = next(o for o in O if o["name"] == "Entrance")
-    st = [a for a, _ in side(e["rect"]) if a][:1]
+    e = [o for o in O if o["name"] == "Entrance" or o.get("from_stairs")]
+    st = [next(a for a, _ in side(o["rect"]) if a) for o in e]
     got = set(st)
     while st:
         for m in links[st.pop()] - got:

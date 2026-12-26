@@ -17,6 +17,7 @@
   /** Does a click open it, from somewhere in front of it, and does it shut again? */
   function openerWorks({ id, room, hinge, along, out, w: width }) {
     const opener = movables[id]
+    flat.goTo(room) // isFree asks about the floor you are on
     const middleX = hinge[0] + (along[0] * width) / 2
     const middleY = hinge[1] + (along[1] * width) / 2
     for (const height of heightsToTry(id))
@@ -28,7 +29,7 @@
 
           const before = opener.target
           standAt(room, x, y)
-          lookAt(middleX, middleY, height)
+          lookAt(middleX, middleY, height + flat.me.z)
           clickAhead()
           if (opener.target === before) continue
           runFrames(6)

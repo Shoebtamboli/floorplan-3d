@@ -14,12 +14,13 @@ import bpy
 from flat import api
 from flat.cameras import aim, new_camera, views
 from flat.joinery import build_joinery
-from flat.lighting import SPOTS, auto_spots, downlights, night_fill, switch
+from flat.lighting import SPOTS, auto_spots, downlights, lamps_below, night_fill, switch
 from flat.outside import build_outside
 from flat.placing import report
 from flat.project import CEILING_PARTS, OPTIONS, PROJECT, ROOMS, SHOTS, scene
 from flat.rooms import furnish
 from flat.shell import build_shell
+from flat.stairs import build_stairs
 
 
 def furnish_flat():
@@ -37,11 +38,13 @@ def furnish_flat():
 def build_flat():
     build_shell()
     build_joinery()
+    build_stairs()
     furnish_flat()
     for room in ROOMS:
         points, watts = SPOTS.get(room) or auto_spots(room)
         downlights(room, points, watts)
     night_fill()
+    lamps_below()
     build_outside()
 
 

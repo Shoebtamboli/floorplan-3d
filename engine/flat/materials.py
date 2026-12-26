@@ -77,6 +77,7 @@ MATERIALS = dict(
     black=plain("black", (0.02, 0.02, 0.022), 0.4),
     steel=plain("steel", (0.6, 0.6, 0.6), 0.25, 1.0),
     ceramic=plain("ceramic", (0.88, 0.88, 0.87), 0.08),
+    water=plain("water", (0.22, 0.50, 0.55), 0.05),
     mirror=plain("mirror", (0.9, 0.9, 0.9), 0.02, 1.0),
     tv=plain("tv", (0.006, 0.006, 0.008), 0.08),
     glass=K.glass("glass"),
@@ -125,9 +126,13 @@ MATERIALS.update(
     **{f"pic{i}": pic(f"pic{i}") for i in range(1, 10)},
 )
 
+# plan.json may give a plain surface another colour: "looks": {"ext": [r, g, b]}
+for _name, _colour in PLAN.get("looks", {}).items():
+    MATERIALS[_name] = plain(_name, tuple(_colour), 0.85 if _name in ("ext", "paint") else 0.4)
+
 FLOOR_FINISH = {
     n: PLAN["rooms"][n].get("floor")
-    or {"master": "wood", "balcony": "deck", "utility": "terrazzo", "toilet": "terrazzo"}.get(t, "floor")
+    or {"master": "wood", "balcony": "deck", "utility": "terrazzo", "toilet": "terrazzo", "stairs": "trav"}.get(t, "floor")
     for n, t in ROOM_TYPE.items()
 }
 SHEER = K.paper("sheer", (0.78, 0.74, 0.67), translucent=0.45)

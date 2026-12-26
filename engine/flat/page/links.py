@@ -1,6 +1,18 @@
 """Which rooms share light: through doors, across open borders, and from the sun."""
 
-from flat.project import CEILING, OPENINGS, RAILS, ROOMS, is_open_air, nearest_room, opening_heights, sides
+from flat.project import (
+    CEILING,
+    ENTRANCES,
+    OPENINGS,
+    PLAN,
+    RAILS,
+    ROOMS,
+    is_open_air,
+    nearest_room,
+    opening_heights,
+    passes_overhead,
+    sides,
+)
 
 
 def joined_rooms():
@@ -32,13 +44,16 @@ def neighbours(rooms):
     for a, b in joined_rooms():
         link(a, b)
     for kind, name, (x0, y0, x1, y1) in OPENINGS:
-        if kind == "vent" or name == "Entrance":
+        if kind == "vent" or name in ENTRANCES or passes_overhead(kind, name):
             continue
         x, y = (x0 + x1) / 2, (y0 + y1) / 2
         dx, dy = (0, 0.2) if x1 - x0 > y1 - y0 else (0.2, 0)
         (gap_a, a), (gap_b, b) = nearest_room(x - dx, y - dy), nearest_room(x + dx, y + dy)
         if gap_a < 0.01 and gap_b < 0.01:
             link(a, b)
+    for below, lamps in PLAN.get("lamps_below", {}).items():  # seen over a railing: a room of the floor below
+        for room in lamps["rooms"]:
+            near[room].append(below)
     return {room: names[:6] for room, names in near.items()}
 
 
@@ -46,7 +61,7 @@ def open_plan_groups():
     """Rooms that share one bounce of sunlight, so no seam shows on the floor."""
     groups = [{room} for room in ROOMS]
     pairs = joined_rooms()
-    pairs += [tuple(room for room, _ in sides(rect)) for kind, _, rect in OPENINGS if kind == "open"]
+    pairs += [tuple(room for room, _ in sides(rect)) for kind, name, rect in OPENINGS if kind == "open" and not passes_overhead(kind, name)]
     for a, b in pairs:
         if a and b:
             group_a = next(group for group in groups if a in group)
