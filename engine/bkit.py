@@ -517,10 +517,23 @@ def tube(name, a, b, r, mat, verts=24):
 
 
 def sphere(name, x, y, z, r, mat, squash=1.0, seg=32):
+    # Built by hand: Blender's own sphere numbers its points differently on every run, and then a
+    # room's saved light maps no longer fit.
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r)
-    for v in bm.verts:
-        v.co.z *= squash
+    rings = seg // 2
+    top, bottom = bm.verts.new((0, 0, r * squash)), bm.verts.new((0, 0, -r * squash))
+    grid = []
+    for i in range(1, rings):
+        down = math.pi * i / rings
+        around = [2 * math.pi * j / seg for j in range(seg)]
+        flat, height = r * math.sin(down), r * math.cos(down) * squash
+        grid.append([bm.verts.new((flat * math.cos(a), flat * math.sin(a), height)) for a in around])
+    for j in range(seg):
+        k = (j + 1) % seg
+        bm.faces.new((top, grid[0][j], grid[0][k]))
+        for upper, lower in zip(grid, grid[1:]):
+            bm.faces.new((upper[j], lower[j], lower[k], upper[k]))
+        bm.faces.new((bottom, grid[-1][k], grid[-1][j]))
     o = _obj(name, bm, [mat])
     o.location = (x, y, z)
     for p in o.data.polygons:
