@@ -123,6 +123,68 @@ def floor_to_keep_clear():
 KEEP_CLEAR = floor_to_keep_clear()
 
 
+# ---------------------------------------------------------------- walking past the furniture
+
+LANE = 0.22  # half the width of the way kept free: tight, but compact flats have no more
+STEP = 0.1
+
+
+def touch(a, b):
+    """Do two floor rects share an edge, with no wall between them?"""
+    along_x, along_y = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    return min(along_x, along_y) > -0.01 and max(along_x, along_y) > 0.6
+
+
+def hall_around(room):
+    """The room and every room that opens into it without a wall."""
+    hall = [room]
+    for name in hall:
+        for other in ROOMS:
+            if other not in hall and any(touch(a, b) for a in ROOMS[name] for b in ROOMS[other]):
+                hall.append(other)
+    return hall
+
+
+def reachable_ways(room, *pieces):
+    """The doors and openings of the hall you can walk between, with these pieces added."""
+    hall = hall_around(room)
+    ways = {}
+    for kind, name, rect in OPENINGS:
+        for side, direction in sides(rect):
+            if side in hall and kind in ("door", "open", "slider"):
+                ways[name] = in_front_of(rect, direction, 0.6)
+    in_the_way = [
+        (x0 - LANE, y0 - LANE, x1 + LANE, y1 + LANE)
+        for x0, y0, x1, y1 in [*pieces, *(rect for name in hall for rect in TAKEN[name])]
+    ]
+    spots = {}  # free spot -> the ways in it belongs to
+    for x0, y0, x1, y1 in (rect for name in hall for rect in ROOMS[name]):
+        for i in range(math.ceil(x0 / STEP), int(x1 / STEP) + 1):
+            for j in range(math.ceil(y0 / STEP), int(y1 / STEP) + 1):
+                x, y = i * STEP, j * STEP
+                beside = ((x - LANE, y), (x + LANE, y), (x, y - LANE), (x, y + LANE))
+                if any(cell_at(*point, 1.0) == "#" for point in beside):
+                    continue
+                if not any(a < x < c and b < y < d for a, b, c, d in in_the_way):
+                    spots[i, j] = {n for n, (a, b, c, d) in ways.items() if a <= x <= c and b <= y <= d}
+    best, left = set(), set(spots)
+    while left:
+        queue, reached = [left.pop()], set()
+        for i, j in queue:
+            reached |= spots[i, j]
+            for near in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+                if near in left:
+                    left.remove(near)
+                    queue.append(near)
+        best = max(best, reached, key=len)
+    return best
+
+
+def leaves_a_way(room, *pieces):
+    """Can you still reach every door of the hall that you could reach before?"""
+    return len(reachable_ways(room, *pieces)) >= len(reachable_ways(room))
+
+
 def is_free(room, rect, mind_doors=True):
     if any(overlaps(rect, other) for other in TAKEN[room]):
         return False

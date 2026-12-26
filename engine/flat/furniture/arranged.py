@@ -20,14 +20,13 @@ def drapes(room, h=2.66, both=True):
             i = 0 if ax else 1
             j = 1 - i
             wall = q[j + 2] if d[j] > 0 else q[j]
-            t = next(
+            behind = [  # the parts of the room along this opening: in an L-shaped room it can span two
                 t
                 for t in ROOMS[room]
-                if t[i] - 0.01 <= q[i]
-                and t[i + 2] + 0.01 >= q[i + 2]
-                and abs((t[j] if d[j] > 0 else t[j + 2]) - wall) < 0.02
-            )
-            a, b = max(t[i] + 0.02, q[i] - 0.22), min(t[i + 2] - 0.02, q[i + 2] + 0.22)
+                if t[i] < q[i + 2] and t[i + 2] > q[i] and abs((t[j] if d[j] > 0 else t[j + 2]) - wall) < 0.02
+            ]
+            a = max(min(t[i] for t in behind) + 0.02, q[i] - 0.22)
+            b = min(max(t[i + 2] for t in behind) - 0.02, q[i + 2] + 0.22)
             c = wall + d[j] * 0.085
             w = min(0.34, (b - a) * 0.17)
             A = "x" if ax else "y"

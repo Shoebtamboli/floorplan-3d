@@ -10,7 +10,16 @@ from flat.furniture.decor import globe, picture, reading_lamp, stems, vase
 from flat.furniture.extras import sideboard
 from flat.furniture.seating import dining_chair
 from flat.materials import MATERIALS
-from flat.placing import FOCUS, find_place, is_free, note, panel, reserve, wall_runs
+from flat.placing import (
+    FOCUS,
+    find_place,
+    is_free,
+    leaves_a_way,
+    note,
+    panel,
+    reserve,
+    wall_runs,
+)
 from flat.project import CEILING, MAIN_RECT
 from flat.shapes import disc, lathe
 
@@ -56,7 +65,7 @@ def find_table(room):
                 for j in range(int((y1 - y0 - 2 * half_y) / 0.1) + 1):
                     x, y = x0 + half_x + i * 0.1, y0 + half_y + j * 0.1
                     rect = (x - half_x, y - half_y, x + half_x, y + half_y)
-                    if not is_free(room, rect):
+                    if not is_free(room, rect) or not leaves_a_way(room, rect):
                         continue
                     way_past = max(rect[0] - x0, x1 - rect[2], rect[1] - y0, y1 - rect[3])
                     score = 2 * min(way_past, 0.75) - 0.35 * math.hypot(x - middle_x, y - middle_y)
@@ -154,15 +163,22 @@ def hang_the_lamp(room, table):
 
 def place_sideboard(room, table):
     """Near the table; returns the way it faces, or None."""
+
+    def nearness(at, face, run, t):
+        piece = footprint(at, face, 0, 0.41, -width / 2, width / 2)
+        if not leaves_a_way(room, piece):
+            return -math.inf
+        return -math.hypot(at[0] - table["x"], at[1] - table["y"])
+
     for width in (1.5, 1.2, 0.9):
         place = find_place(
             room,
             0.40,
             width,
             front=0.45,
-            score=lambda at, face, run, t: -math.hypot(at[0] - table["x"], at[1] - table["y"]),
+            score=nearness,
         )
-        if place:
+        if place and place[0] > -math.inf:
             break
     else:
         return None

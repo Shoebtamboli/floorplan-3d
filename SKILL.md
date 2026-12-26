@@ -112,6 +112,9 @@ only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and sa
   at the wall and continues only in the doorways (`doorways_in` in `shell.py`).
 - **Patches on bed covers.** The unwrapping cut the cloth along the bend and every piece was smoothed on its own.
   `keep_cloth_whole` in `lightmaps.py` lays each cover out in one piece.
+- **A dining table across the way.** In a compact flat you walk through the dining room to the bedrooms. A table or
+  sideboard is only placed if you can still reach every door of the open hall (`leaves_a_way` in `placing.py`).
+- **A balcony door along two parts of an L-shaped room** crashed the curtains; test new rules on a hall of two rects.
 - **Black crumbs at edges**: fill the gaps between map islands before any filter.
 - **Hundreds of shaders.** Room figures go into uniforms, never into shader code; otherwise the first visit takes a minute.
 - **Sun lamp stays visible at intensity 0.** Switching it off rebuilds every shader at sunset.
