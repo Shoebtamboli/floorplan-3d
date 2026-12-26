@@ -1,4 +1,5 @@
 """Download the free (CC0) models and surfaces the engine uses from Poly Haven into ~/.blueprint/polyhaven/<id>/; skips what is there. About 60 MB. Ask the owner first."""
+
 import json
 import os
 import urllib.request
@@ -6,7 +7,14 @@ import urllib.request
 ROOT = os.environ.get("BLUEPRINT_ASSETS", os.path.join(os.path.expanduser("~"), ".blueprint", "polyhaven"))
 UA = {"User-Agent": "floorplan-3d-skill"}
 MODELS = ["mid_century_lounge_chair", "potted_plant_01", "potted_plant_02", "potted_plant_04"]
-TEXTURES = ["marble_01", "wood_floor_deck", "oak_veneer_01", "wool_boucle", "rough_linen", "curly_teddy_natural"]
+TEXTURES = [
+    "marble_01",
+    "wood_floor_deck",
+    "oak_veneer_01",
+    "wool_boucle",
+    "rough_linen",
+    "curly_teddy_natural",
+]
 HDRI = []
 
 
@@ -19,11 +27,15 @@ def get(url, path):
 
 
 def files(i):
-    return json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.polyhaven.com/files/{i}", headers=UA), timeout=60).read())
+    return json.loads(
+        urllib.request.urlopen(
+            urllib.request.Request(f"https://api.polyhaven.com/files/{i}", headers=UA), timeout=60
+        ).read()
+    )
 
 
 _known = os.path.join(ROOT, "assets.json")
-meta = json.load(open(_known)) if os.path.exists(_known) else {}          # other skills may keep assets here too
+meta = json.load(open(_known)) if os.path.exists(_known) else {}  # other skills may keep assets here too
 for i in MODELS:
     f = files(i).get("gltf", {}).get("2k", {}).get("gltf")
     if not f:
@@ -45,7 +57,11 @@ for i in TEXTURES:
             p = os.path.join(d, f"{name}.jpg")
             get(u, p)
             out[name] = p
-    info = json.loads(urllib.request.urlopen(urllib.request.Request(f"https://api.polyhaven.com/info/{i}", headers=UA), timeout=60).read())
+    info = json.loads(
+        urllib.request.urlopen(
+            urllib.request.Request(f"https://api.polyhaven.com/info/{i}", headers=UA), timeout=60
+        ).read()
+    )
     out["dims_mm"] = info.get("dimensions")
     meta[i] = out
     print("texture", i, out.get("dims_mm"))

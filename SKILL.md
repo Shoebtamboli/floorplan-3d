@@ -36,7 +36,7 @@ is readable. Then write, in metres, x to the right and y down the page:
 - No printed sizes? Say so, estimate from door widths (0.75 to 0.9 m) and tiles, and call every size an estimate.
 
 ```bash
-FLAT=<folder> ~/.blueprint/venv/bin/python $SKILL/engine/plan.py
+FLAT=<folder> ~/.blueprint/venv/bin/python $SKILL/engine/check_plan.py
 ```
 
 Fix every `WRONG:` line. Then **show `plan_check.png` to the owner next to their plan and wait for a yes.** Ask the
@@ -60,14 +60,15 @@ design. To change a room, write `interior.py` in the project folder:
 ```python
 for n in ROOMS:
     if n != "Living": furnish(n)          # the rules, room by room
-sofa2((0, 3.2), "E", 2.10, .92, "cream", [(-.7, .46, "olive", .1)])      # at a wall point, facing plan east
+sofa((0, 3.2), "E", 2.10, .92, "cream", [(-.7, .46, "olive", .1)])      # at a wall point, facing plan east
 ```
 
-Pieces are in `engine/pieces.py`, room rules and their helpers (`slot`, `hold`, `panel`, `drapes`) in `engine/furnish.py`;
+Furniture is in `engine/flat/furniture/`, one rule per type of room in `engine/flat/rooms/`, the helpers they share
+(`find_place`, `reserve`, `panel`) in `engine/flat/placing.py`; everything an own layout can use is listed in `engine/flat/api.py`.
 `examples/3bhk/interior.py` is a whole flat placed by hand. Positions are plan metres minus `origin` (by default
-the top left inner corner). Set `FOCUS[room]=(x,y)` for what you look at on landing and `SPOTS[room]=(points, watts)`
-for ceiling spots. Colours are the `M.update(...)` block in `pieces.py`, with the same names in `LOOK` in
-`web/src/main.js`: change both.
+the top left inner corner). Set `FOCUS[room] = (x, y)` for what you look at on landing and `SPOTS[room] = (points, watts)`
+for ceiling spots. Colours are in `engine/flat/materials.py`, with the same names in `LOOK` in
+`web/src/materials.js`: change both.
 
 **Show the owner the sheet and ask what to change before the light is calculated.**
 
@@ -77,7 +78,7 @@ for ceiling spots. Colours are the `M.update(...)` block in `pieces.py`, with th
 FLAT=<folder> blender -b --factory-startup --python-exit-code 1 -P $SKILL/engine/export.py -- --spp 64 --dayspp 192 > <folder>/bake.log 2>&1
 ```
 
-Run it in the background, it can take an hour. It writes one map per room and switch into `raw/` and skips maps that exist, so it can
+Run it in the background: about 15 to 20 minutes for a 2 BHK on an Apple M3, an hour or more for a large flat. It writes one map per room and switch into `raw/` and skips maps that exist, so it can
 be stopped and continued. After moving furniture, just run it again: rooms whose shape changed are set aside and
 redone (`CHANGED` lines), the rest is kept; when walls, doors or windows change, start with an empty `raw/`. Render nothing else on the graphics chip
 meanwhile, both get several times slower. The computer must stay awake (on a Mac, put `caffeinate -i` before `blender`

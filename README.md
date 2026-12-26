@@ -3,11 +3,17 @@
 Give your coding agent the floor plan of a flat. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
+![A 2 BHK in the evening](docs/night.jpg)
+
 It is an [agent skill](https://code.claude.com/docs/en/skills): a folder with a `SKILL.md` that Claude Code, Codex or another agent reads and follows.
 It runs on your own computer. Your plan is not uploaded by the skill, though the agent you use does read it.
 
 **In the page:** walk with W A S D, by clicking the floor, or with a joystick on a phone. Switch lights on the wall. Open doors,
 wardrobes and the fridge, turn on the TVs. Drag the clock and see where the sun falls on any day of the year. Look at the whole flat from above.
+
+| By day | From above |
+|---|---|
+| ![By day](docs/day.jpg) | ![From above](docs/top.jpg) |
 
 ## Install
 
@@ -40,7 +46,7 @@ Start a new session in an empty folder, attach your plan and say:
 
 1. The agent reads the plan and **draws it back to you**. Check the sizes; everything after depends on them.
 2. It furnishes the rooms and shows you quick pictures. Say what to change.
-3. It calculates the light. This is the slow part: up to an hour or so for a large flat on an Apple M3, longer on slower machines.
+3. It calculates the light. This is the slow part: about 15 to 20 minutes for a 2 BHK on an Apple M3, more for a larger flat or a slower machine.
 4. It builds `flat.html`, tests it and opens it.
 
 A plan with printed room sizes works best. Without them, every size is an estimate.
@@ -58,9 +64,36 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | | |
 |---|---|
 | `SKILL.md` | the steps the agent follows |
-| `engine/` | Blender: plan checker, shell, furniture, furnishing rules, light |
-| `web/` | the page (three.js), the packer and the tests |
+| `engine/check_plan.py` | checks a plan and draws it back |
+| `engine/build.py` | builds the flat in Blender and takes pictures |
+| `engine/export.py` | calculates the light and writes the model for the page |
+| `web/pack.py` | packs everything into one `flat.html` |
+| `web/check.sh` | tests the page in a hidden Chrome |
 | `examples/` | three plans: 2 BHK, 3 BHK (furniture placed by hand) and 4 BHK |
+
+### Where things are in the code
+
+`engine/flat/` builds the flat, in this order:
+
+| File | What it does |
+|---|---|
+| `project.py` | reads `plan.json`, answers simple questions about rooms |
+| `materials.py` | every surface |
+| `boxes.py`, `shapes.py` | boxes, cushions, turned shapes, cloth |
+| `shell.py`, `joinery.py` | walls and floors; doors, windows and railings |
+| `lighting.py` | lamps, one circuit per room |
+| `furniture/` | beds, sofas, kitchens, lamps and small things |
+| `placing.py` | finds a place for a piece and keeps doors clear |
+| `rooms/` | one furnishing rule per type of room |
+| `outside.py`, `cameras.py` | the skyline; where pictures are taken from |
+| `page/parts.py` | sorts everything into one mesh per room |
+| `page/standing.py` | where you can stand, where you land, where switches go |
+| `page/links.py` | which rooms share light |
+| `page/lightmaps.py`, `page/model.py` | the light maps and the model file |
+
+`web/src/` is the page: `setup.js` (renderer and shared state), `materials.js` (surfaces and light), `model.js` (loading),
+`movables.js` (doors and cupboards), `walk.js`, `above.js` (view from above), `input.js`, `panel.js`, `clock.js`,
+`daylight.js` and `sun.mjs` (sky and sun), and `main.js` (what happens in one frame).
 
 To try it without a plan of your own, ask the agent to build `examples/2bhk`.
 
