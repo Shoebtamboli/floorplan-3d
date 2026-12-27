@@ -3,46 +3,121 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>floorplan-3d: flats and a house you can walk through</title>
-    <meta name="description" content="A 2, a 3 and a 4 BHK and a house, each made from its floor plans. Walk inside in your browser." />
-    <meta property="og:title" content="Flats and a house you can walk through" />
-    <meta property="og:description" content="A 2, a 3 and a 4 BHK and a house, each made from its floor plans. Walk inside in your browser." />
+    <title>Floor plan to 3D walkthrough: free skill for Claude Code and Codex</title>
+    <meta name="description" content="Give your coding agent a floor plan and get a furnished 3D home you can walk through in the browser. Free, open source, runs on your own computer." />
+    <link rel="canonical" href="https://shoebtamboli.github.io/floorplan-3d/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Your floor plan goes in. A home you can walk through comes out." />
+    <meta property="og:description" content="Give your coding agent a floor plan and get a furnished 3D home you can walk through in the browser. Free, open source, runs on your own computer." />
     <meta property="og:url" content="https://shoebtamboli.github.io/floorplan-3d/" />
-    <meta property="og:image" content="https://shoebtamboli.github.io/floorplan-3d/img/share.jpg" />
+    <meta property="og:image" content="https://shoebtamboli.github.io/floorplan-3d/img/share-plan.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A floor plan on the left, the same flat furnished in 3D on the right" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Your floor plan goes in. A home you can walk through comes out." />
+    <meta name="twitter:description" content="Give your coding agent a floor plan and get a furnished 3D home you can walk through in the browser. Free, open source, runs on your own computer." />
+    <meta name="twitter:image" content="https://shoebtamboli.github.io/floorplan-3d/img/share-plan.jpg" />
     <style>
       :root { --night: #101318; --ink: #f4efe6; --dim: #b9b3a8; --line: rgba(255, 255, 255, 0.13); --lamp: #ffc27a; }
       * { box-sizing: border-box; margin: 0; }
+      html { scroll-behavior: smooth; }
       body { background: var(--night); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; }
       header, section, footer { width: min(1240px, 100% - 40px); margin-inline: auto; }
-      header { padding: 72px 0 24px; position: relative; }
+      header { padding: 72px 0 56px; position: relative; }
+      section { padding: 72px 0; border-top: 1px solid var(--line); }
       .github { position: absolute; top: 20px; right: -8px; padding: 8px; color: var(--ink); }
       .github:hover { color: var(--lamp); }
       .github svg { display: block; width: 32px; height: 32px; fill: currentColor; }
-      h1 { font-size: clamp(36px, 5.4vw, 68px); line-height: 1.04; letter-spacing: -0.03em; font-weight: 650; max-width: 15ch; text-wrap: balance; }
-      header p { margin-top: 20px; max-width: 54ch; color: var(--dim); }
-      section { display: grid; grid-template-columns: 340px 1fr; gap: 24px 56px; align-items: center; padding: 56px 0; border-top: 1px solid var(--line); }
-      section:first-child { border: 0; }
-      h2 { font-size: 44px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 650; }
-      section p { margin: 6px 0 22px; color: var(--dim); }
-      .inside { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; margin-bottom: 24px; }
-      /* the pictures are black around the flat: only what is lighter than the page shows */
-      .above { display: block; mix-blend-mode: lighten; }
-      .above img { width: 100%; height: auto; display: block; }
-      .walk { display: inline-block; padding: 12px 22px; border-radius: 999px; background: var(--lamp); color: #201607; font-weight: 600; text-decoration: none; }
-      .walk:hover { background: #ffd39d; }
+      h1, h2, h3 { letter-spacing: -0.02em; font-weight: 650; text-wrap: balance; }
+      h1 { font-size: clamp(36px, 5.4vw, 68px); line-height: 1.04; letter-spacing: -0.03em; max-width: 19ch; }
+      h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; }
+      h3 { font-size: 22px; line-height: 1.25; }
+      p, li { color: var(--dim); }
       a { color: var(--lamp); }
+      .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 6px; }
-      .size { margin-left: 12px; color: var(--dim); font-size: 15px; white-space: nowrap; }
-      footer { border-top: 1px solid var(--line); padding: 48px 0 80px; }
-      footer h2 { font-size: 28px; }
-      footer p { margin-top: 10px; max-width: 60ch; color: var(--dim); }
-      pre { margin: 20px 0; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; font: 15px/1.5 ui-monospace, Menlo, monospace; }
+      .lead { margin-top: 20px; max-width: 58ch; font-size: 19px; }
+      .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 28px; }
+      .walk, .own { display: inline-block; padding: 12px 22px; border-radius: 999px; border: 1px solid var(--lamp); font-weight: 600; text-decoration: none; }
+      .walk { background: var(--lamp); color: #201607; }
+      .walk:hover { background: #ffd39d; }
+      .own:hover { background: rgba(255, 194, 122, 0.12); }
+      .size { color: var(--dim); font-size: 15px; white-space: nowrap; }
+      .home .size { margin-left: 12px; }
+      /* before and after: the plan on the left of the line, the same flat in 3D on the right */
+      .compare { --at: 50%; position: relative; aspect-ratio: 8 / 5; margin-top: 48px; }
+      .compare > div { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; background: #f6f1e8; }
+      .compare > .after { clip-path: inset(0 0 0 var(--at)); background: #1b2029; isolation: isolate; }
+      .compare img { width: 100%; height: 100%; display: block; object-fit: contain; }
+      .after img { mix-blend-mode: lighten; } /* black around the flat: only what is lighter than the page shows */
+      .compare span { position: absolute; bottom: 14px; padding: 4px 12px; border-radius: 99px; font-size: 15px; font-weight: 600; background: #23262d; color: var(--ink); }
+      .before span { left: 14px; }
+      .after span { right: 14px; background: var(--ink); color: #23262d; }
+      .handle { position: absolute; top: 0; bottom: 0; left: var(--at); width: 3px; margin-left: -1.5px; background: var(--lamp); pointer-events: none; }
+      .handle svg { position: absolute; top: 50%; left: 50%; width: 48px; height: 48px; translate: -50% -50%; border-radius: 50%; background: var(--lamp); fill: none; stroke: #201607; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+      .compare input { position: absolute; inset: 0 -20px; width: calc(100% + 40px); height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; appearance: none; }
+      .compare input::-webkit-slider-runnable-track { height: 100%; }
+      .compare input::-webkit-slider-thumb { appearance: none; width: 40px; height: 100%; }
+      .compare input::-moz-range-thumb { width: 40px; height: 100%; border: 0; }
+      .compare input:focus-visible + .handle svg { outline: 3px solid var(--ink); outline-offset: 3px; }
+      /* install */
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 56px; }
+      .steps { list-style: none; padding: 0; margin-top: 32px; display: grid; gap: 26px; }
+      .steps b { display: block; margin-bottom: 10px; color: var(--ink); font-weight: 600; }
+      .copy { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+      .copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 15px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); }
+      button { flex: none; min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--lamp); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+      button:hover { border-color: var(--lamp); }
+      .copy code span { white-space: nowrap; }
+      .copy button { min-width: 96px; }
+      .plainlist { padding-left: 20px; margin-top: 18px; display: grid; gap: 8px; }
+      .plainlist b { color: var(--ink); font-weight: 600; }
+      /* clips */
+      .clips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 32px; }
+      .clips video { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; border-radius: 10px; margin-bottom: 16px; }
+      .clips p { margin-top: 4px; }
+      /* the four homes */
+      .home .compare { grid-column: 1 / -1; aspect-ratio: 16 / 9; margin: 0 0 20px; }
+      .homelist { display: grid; grid-template-columns: 1fr 1fr; gap: 64px 40px; margin-top: 40px; }
+      .home { display: grid; grid-template-columns: 1fr 200px; gap: 0 24px; align-content: start; }
+      .home h3 { font-size: 28px; }
+      .home p { margin-top: 6px; }
+      .inside { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; margin-top: 6px; }
+      .go { grid-column: 1 / -1; margin-top: 16px; }
+      /* questions */
+      details { border-bottom: 1px solid var(--line); }
+      summary { padding: 18px 0; font-size: 19px; font-weight: 600; cursor: pointer; }
+      summary:hover { color: var(--lamp); }
+      details p { padding: 0 0 22px; max-width: 58ch; }
+      .faq { margin-top: 20px; border-top: 1px solid var(--line); }
+      footer { border-top: 1px solid var(--line); padding: 56px 0 40px; }
+      .foot { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
+      .foot > div p { margin-top: 10px; max-width: 34ch; }
+      .name { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+      .foot h2 { font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
+      .foot ul { list-style: none; padding: 0; margin-top: 6px; }
+      .foot li a { display: inline-block; padding: 6px 0; color: var(--dim); text-decoration: none; }
+      .foot li a:hover { color: var(--lamp); text-decoration: underline; }
+      .credits { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 15px; }
       @media (max-width: 860px) {
         header { padding-top: 76px; }
-        section { grid-template-columns: 1fr; padding: 40px 0; }
-        .above { order: -1; }
+        section { padding: 52px 0; }
+        .two, .clips, .homelist { grid-template-columns: 1fr; }
+        header .compare { aspect-ratio: 14 / 12.2; } /* room for the labels below the flat */
+        header .compare img { object-position: top; }
+        .compare span { bottom: 9px; padding: 2px 10px; font-size: 13px; }
+        .handle svg { width: 36px; height: 36px; }
+        .homelist { gap: 52px; }
+        .home { grid-template-columns: 1fr 116px; gap: 0 16px; }
+        .foot { grid-template-columns: 1fr 1fr; gap: 36px 24px; }
+        .foot > div { grid-column: 1 / -1; }
+        .foot li a { padding: 9px 0; }
+        .copy { flex-wrap: wrap; padding: 14px; }
+        .copy code { flex-basis: 100%; }
+        .copy button { width: 100%; }
       }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     </style>
   </head>
   <body>
@@ -50,53 +125,229 @@
       <a class="github" href="https://github.com/Shoebtamboli/floorplan-3d" aria-label="floorplan-3d on GitHub">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg>
       </a>
-      <h1>Three flats and a house you can walk through</h1>
-      <p>Each one was made from its floor plans with <a href="https://github.com/Shoebtamboli/floorplan-3d">floorplan-3d</a>.
-        Walk from room to room, tap the light switches, open the fridge, and drag the clock to move the sun.</p>
+      <h1>Your floor plan goes in. A home you can walk through comes out.</h1>
+      <p class="lead">A free skill for Claude Code, Codex and other coding agents. Furnished rooms, working switches, the real sun of your city.</p>
+      <div class="buttons">
+        <a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through a flat</a>
+        <a class="own" href="#install">Make your own</a>
+        <span class="size">The flat is a 13 MB page, nothing to install</span>
+      </div>
+      <div class="compare">
+        <div class="before"><img src="img/plan.svg" width="1400" height="1070" alt="Floor plan of a flat with two bedrooms, room sizes in metres"><span>Your plan</span></div>
+        <div class="after"><img src="img/2bhk-plan-3d.webp" width="1800" height="1376" alt="The same flat in 3D from straight above, furnished, with the lamps on"><span>In 3D</span></div>
+        <input type="range" min="0" max="100" value="50" step="any" aria-label="Slide between the floor plan and the 3D flat">
+        <i class="handle"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 16l-8 8 8 8M29 16l8 8-8 8"/></svg></i>
+      </div>
     </header>
     <main>
-      <section>
-        <div>
-          <img class="inside" src="img/2bhk.webp" width="1600" height="900" alt="Living room of the 2 BHK by day" />
-          <h2>2 BHK</h2>
-          <p>10 rooms and balconies, about 790 sq ft. The living room balcony faces east.</p>
-          <a class="walk" href="2bhk/">Walk through the 2 BHK</a><span class="size">13 MB</span>
+      <section id="inside">
+        <h2>What you can do inside</h2>
+        <div class="clips">
+          <div><video src="clips/walk.mp4" poster="clips/walk.jpg" width="720" height="404" muted loop playsinline preload="none" aria-label="Walking out to a balcony with a view of the city"></video>
+            <h3>Walk through every room</h3><p>With the keyboard, by clicking the floor, or with a joystick on a phone. Or press Start walkthrough and be shown around.</p></div>
+          <div><video src="clips/lights.mp4" poster="clips/lights.jpg" width="720" height="404" muted loop playsinline preload="none" aria-label="The lamps of a dark bedroom go on"></video>
+            <h3>Use every switch</h3><p>Lamps, doors, wardrobes, the fridge and the TV all work.</p></div>
+          <div><video src="clips/sun.mp4" poster="clips/sun.jpg" width="720" height="404" muted loop playsinline preload="none" aria-label="Evening light on a balcony turns into dusk"></video>
+            <h3>See where the sun falls</h3><p>Drag the clock. It follows your city, your direction and any day of the year.</p></div>
         </div>
-        <a class="above" href="2bhk/" tabindex="-1"><img src="img/2bhk-top.webp" width="1251" height="881" alt="The 2 BHK from above in the evening, with the lamps on" /></a>
+      </section>
+      <section id="install" class="two">
+        <div>
+          <h2>Make one of your own home</h2>
+          <ol class="steps">
+            <li><b>1. Install the skill</b><div class="copy"><code id="cmd">npx skills add <span>Shoebtamboli/floorplan-3d</span></code><button type="button" data-copy="cmd" aria-label="Copy the install command">Copy</button></div></li>
+            <li><b>2. Start your agent in an empty folder, attach your plan and say</b><div class="copy"><code id="say">Make a 3D walkthrough of my flat from this plan. It is in Pune and the living room balcony faces south.</code><button type="button" data-copy="say" aria-label="Copy the sentence for your agent">Copy</button></div></li>
+            <li><b>3. Check the plan it draws back, then the pictures of the rooms</b><p>Say what to change. Then it calculates the light and opens your home in the browser.</p></li>
+          </ol>
+        </div>
+        <div>
+          <h2>What you need</h2>
+          <ul class="plainlist">
+            <li><b>A coding agent</b> such as Claude Code or Codex. The skill is free; your agent may cost money.</li>
+            <li><b>Blender 5 or newer, Node 22 or newer, Python 3</b>, and Chrome for the tests. All free.</li>
+            <li><b>About 180 MB</b> of extra downloads the first time. Your agent asks before it fetches them.</li>
+            <li><b>Some patience.</b> The light of a flat takes 15 to 20 minutes on an Apple M3, more on a slower computer.</li>
+            <li><b>A Mac with Apple silicon</b> is what it was tested on. Linux with a graphics card should work but has not been tried. On Windows, try WSL.</li>
+          </ul>
+        </div>
+      </section>
+      <section id="homes" class="homes">
+        <h2>Four homes to try</h2>
+        <p class="lead">Each was made from its floor plans. Flats are named by their bedrooms: a 2 BHK has two bedrooms, a hall and a kitchen.</p>
+        <div class="homelist">
+          <article class="home">
+            <div class="compare">
+              <div class="before"><img loading="lazy" src="img/2bhk-plan.svg" width="1280" height="720" alt="Floor plan of the 2 BHK"><span>Plan</span></div>
+              <div class="after"><img loading="lazy" src="img/2bhk-above.webp" width="1280" height="720" alt="The same in 3D from straight above, with the lamps on"><span>In 3D</span></div>
+              <input type="range" min="0" max="100" value="50" step="any" aria-label="Slide between the plan and the 3D view of the 2 BHK">
+              <i class="handle"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 16l-8 8 8 8M29 16l8 8-8 8"/></svg></i>
+            </div>
+            <div>
+              <h3>2 BHK</h3>
+              <p>10 rooms and balconies, about 790 sq ft. The living room balcony faces east.</p>
+            </div>
+            <img loading="lazy" class="inside" src="img/2bhk.webp" width="1600" height="900" alt="Living room of the 2 BHK by day" />
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through the 2 BHK</a><span class="size">13 MB</span></div>
+          </article>
+          <article class="home">
+            <div class="compare">
+              <div class="before"><img loading="lazy" src="img/3bhk-plan.svg" width="1280" height="720" alt="Floor plan of the 3 BHK"><span>Plan</span></div>
+              <div class="after"><img loading="lazy" src="img/3bhk-above.webp" width="1280" height="720" alt="The same in 3D from straight above, with the lamps on"><span>In 3D</span></div>
+              <input type="range" min="0" max="100" value="50" step="any" aria-label="Slide between the plan and the 3D view of the 3 BHK">
+              <i class="handle"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 16l-8 8 8 8M29 16l8 8-8 8"/></svg></i>
+            </div>
+            <div>
+              <h3>3 BHK</h3>
+              <p>14 rooms and balconies, about 1,145 sq ft. The living room balcony faces south.</p>
+            </div>
+            <img loading="lazy" class="inside" src="img/3bhk.webp" width="1600" height="900" alt="Living room of the 3 BHK by day" />
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/3bhk/">Walk through the 3 BHK</a><span class="size">18 MB</span></div>
+          </article>
+          <article class="home">
+            <div class="compare">
+              <div class="before"><img loading="lazy" src="img/4bhk-plan.svg" width="1280" height="720" alt="Floor plan of the 4 BHK"><span>Plan</span></div>
+              <div class="after"><img loading="lazy" src="img/4bhk-above.webp" width="1280" height="720" alt="The same in 3D from straight above, with the lamps on"><span>In 3D</span></div>
+              <input type="range" min="0" max="100" value="50" step="any" aria-label="Slide between the plan and the 3D view of the 4 BHK">
+              <i class="handle"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 16l-8 8 8 8M29 16l8 8-8 8"/></svg></i>
+            </div>
+            <div>
+              <h3>4 BHK</h3>
+              <p>17 rooms and balconies, about 1,545 sq ft. The living room balcony faces south-west.</p>
+            </div>
+            <img loading="lazy" class="inside" src="img/4bhk.webp" width="1600" height="900" alt="Dining room and kitchen of the 4 BHK by day" />
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/4bhk/">Walk through the 4 BHK</a><span class="size">19 MB</span></div>
+          </article>
+          <article class="home">
+            <div class="compare">
+              <div class="before"><img loading="lazy" src="img/house-plan.svg" width="1280" height="720" alt="Floor plan of the first floor of the house"><span>Plan</span></div>
+              <div class="after"><img loading="lazy" src="img/house-above.webp" width="1280" height="720" alt="The same in 3D from straight above, with the lamps on"><span>In 3D</span></div>
+              <input type="range" min="0" max="100" value="50" step="any" aria-label="Slide between the plan and the 3D view of the first floor of the house">
+              <i class="handle"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 16l-8 8 8 8M29 16l8 8-8 8"/></svg></i>
+            </div>
+            <div>
+              <h3>A house</h3>
+              <p>Two floors, a terrace and the plot around them; the plan is invented. Climb the stairs or take the lift. The balconies face south.</p>
+            </div>
+            <img loading="lazy" class="inside" src="img/house.webp" width="1600" height="900" alt="The house from outside: two floors on columns, balconies and a terrace" />
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/house/">Walk through the house</a><span class="size">29 MB</span></div>
+          </article>
+        </div>
       </section>
       <section>
-        <div>
-          <img class="inside" src="img/3bhk.webp" width="1600" height="900" alt="Living room of the 3 BHK by day" />
-          <h2>3 BHK</h2>
-          <p>14 rooms and balconies, about 1,145 sq ft. The living room balcony faces south.</p>
-          <a class="walk" href="3bhk/">Walk through the 3 BHK</a><span class="size">18 MB</span>
+        <h2>What people could use it for</h2>
+        <div class="clips">
+          <div><h3>Buying a flat that is not built yet</h3><p>All you have is the brochure page. Walk inside it and see how big the rooms feel.</p></div>
+          <div><h3>Renovating or furnishing</h3><p>See if the table leaves a way to the door, and where the evening sun comes in.</p></div>
+          <div><h3>Showing a plan to someone</h3><p>One HTML file, for people who cannot read a floor plan. It opens in a browser.</p></div>
         </div>
-        <a class="above" href="3bhk/" tabindex="-1"><img src="img/3bhk-top.webp" width="1323" height="903" alt="The 3 BHK from above in the evening, with the lamps on" /></a>
       </section>
-      <section>
-        <div>
-          <img class="inside" src="img/4bhk.webp" width="1600" height="900" alt="Dining room and kitchen of the 4 BHK by day" />
-          <h2>4 BHK</h2>
-          <p>17 rooms and balconies, about 1,545 sq ft. The living room balcony faces south-west.</p>
-          <a class="walk" href="4bhk/">Walk through the 4 BHK</a><span class="size">19 MB</span>
+      <section id="questions">
+        <h2>Questions</h2>
+        <div class="faq">
+          <details><summary>Can I use a photo of my plan?</summary><p>Yes: a picture, a PDF, a brochure page or just the room sizes. It works best when the room sizes are printed on the plan. Without them, every size is an estimate.</p></details>
+          <details><summary>How exact is it?</summary><p>The agent draws the plan back to you first, so you can compare it with your own before anything is built. Everything after that depends on those sizes. It is a way to see your home, not a drawing to build from.</p></details>
+          <details><summary>How long does it take, and what does it cost?</summary><p>The skill and the programs it needs are free, but your coding agent may cost money. Calculating the light takes 15 to 20 minutes for a flat on an Apple M3. Reading the plan and choosing changes with you comes on top.</p></details>
+          <details><summary>Is my plan uploaded?</summary><p>The skill itself uploads nothing: your home is built on your own computer. But your coding agent reads the plan, and most agents send what they read to the company behind them, such as Anthropic or OpenAI. Check your agent's privacy settings if that matters to you.</p></details>
+          <details><summary>Does it work on a phone?</summary><p>The finished page has a joystick for phones. It was tested in a phone-sized window. The homes on this page are 13 to 29 MB, so open them on Wi-Fi.</p></details>
+          <details><summary>Can it do several floors?</summary><p>Yes, with a staircase you climb, a lift, a terrace and the house from outside. It builds one kind of staircase, and you go floor by floor with your agent, not in one prompt.</p></details>
+          <details><summary>Can I change the furniture?</summary><p>Yes. The agent shows you quick pictures before it calculates the light, so you can say what to change. There is one style to start from, warm contemporary Indian, and you can ask for other colours and furniture.</p></details>
+          <details><summary>What can it not do?</summary><p>Walls that are slanted or curved, and sloped ceilings. The view outside the windows is invented. The layout is sound, but it is not the work of an interior designer: expect to adjust a room or two.</p></details>
         </div>
-        <a class="above" href="4bhk/" tabindex="-1"><img src="img/4bhk-top.webp" width="1291" height="729" alt="The 4 BHK from above in the evening, with the lamps on" /></a>
       </section>
-      <section>
-        <div>
-          <img class="inside" src="img/house.webp" width="1600" height="900" alt="The house from outside: two floors on columns, balconies and a terrace" />
-          <h2>A house</h2>
-          <p>Two floors, a terrace and the plot around them; the plan is invented. Climb the stairs or take the lift. The balconies face south.</p>
-          <a class="walk" href="house/">Walk through the house</a><span class="size">29 MB</span>
+      <section class="last">
+        <h2>Walk through one, or make your own</h2>
+        <div class="buttons">
+          <a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through a flat</a>
+          <a class="own" href="#install">Make your own</a>
         </div>
-        <a class="above" href="house/" tabindex="-1"><img src="img/house-top.webp" width="1073" height="946" alt="The first floor from above in the evening, with the lamps on" /></a>
       </section>
     </main>
     <footer>
-      <h2>Make one of your own home</h2>
-      <p>floorplan-3d is a free skill for Claude Code and other coding agents. Install it, attach your floor plan and ask for a 3D walkthrough.</p>
-      <pre>npx skills add Shoebtamboli/floorplan-3d</pre>
-      <p><a href="https://github.com/Shoebtamboli/floorplan-3d">See how it works on GitHub</a></p>
+      <div class="foot">
+        <div>
+          <span class="name">floorplan-3d</span>
+          <p>From a floor plan to a home you can walk through. Free and open source, under the MIT licence.</p>
+        </div>
+        <nav aria-labelledby="homes-links">
+          <h2 id="homes-links">Homes to try</h2>
+          <ul>
+            <li><a href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">2 BHK</a></li>
+            <li><a href="https://shoebtamboli.github.io/floorplan-3d/3bhk/">3 BHK</a></li>
+            <li><a href="https://shoebtamboli.github.io/floorplan-3d/4bhk/">4 BHK</a></li>
+            <li><a href="https://shoebtamboli.github.io/floorplan-3d/house/">A house</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="on-links">
+          <h2 id="on-links">On this page</h2>
+          <ul>
+            <li><a href="#inside">What you can do inside</a></li>
+            <li><a href="#install">Make your own</a></li>
+            <li><a href="#homes">Four homes</a></li>
+            <li><a href="#questions">Questions</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="project-links">
+          <h2 id="project-links">Project</h2>
+          <ul>
+            <li><a href="https://github.com/Shoebtamboli/floorplan-3d">Code on GitHub</a></li>
+            <li><a href="https://github.com/Shoebtamboli/floorplan-3d/releases">What is new</a></li>
+            <li><a href="https://github.com/Shoebtamboli/floorplan-3d/issues">Report a problem</a></li>
+          </ul>
+        </nav>
+      </div>
+      <p class="credits">Made with Blender and three.js. Plants, chair, wood, marble and cloth powered by <a href="https://polyhaven.com">Poly Haven</a>.</p>
     </footer>
+    <p id="told" role="status" class="unseen"></p>
+    <script>
+      const told = document.getElementById('told') // for screen readers
+      for (const button of document.querySelectorAll('[data-copy]')) {
+        button.onclick = async () => {
+          const code = document.getElementById(button.dataset.copy)
+          try {
+            await navigator.clipboard.writeText(code.textContent)
+            button.textContent = told.textContent = 'Copied'
+          } catch {
+            getSelection().selectAllChildren(code) // no access to the clipboard: mark the text instead
+            button.textContent = 'Selected'
+            told.textContent = 'Selected, copy it with your keyboard'
+          }
+          setTimeout(() => {
+            button.textContent = 'Copy'
+            told.textContent = ''
+          }, 2000)
+        }
+      }
+      for (const slider of document.querySelectorAll('.compare input')) {
+        const box = slider.parentNode
+        const show = () => box.style.setProperty('--at', `${slider.value}%`)
+        slider.oninput = show
+        // some phones only let you drag a slider: a tap moves the line too
+        let pressedAt = 0
+        slider.onpointerdown = (event) => (pressedAt = event.clientX)
+        slider.onclick = (event) => {
+          if (Math.abs(event.clientX - pressedAt) > 5) return
+          const { left, width } = box.getBoundingClientRect()
+          slider.value = ((event.clientX - left) / width) * 100
+          show()
+        }
+        show() // the browser may remember where it was
+      }
+      // the clips play while they are in view, not at all for people who asked for less motion
+      const clips = [...document.querySelectorAll('video')]
+      let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches
+      const inView = new Set()
+      const update = () => clips.forEach((clip) => (playing && inView.has(clip) ? clip.play().catch(() => {}) : clip.pause()))
+      const watcher = new IntersectionObserver((seen) => {
+        for (const one of seen) one.isIntersecting ? inView.add(one.target) : inView.delete(one.target)
+        update()
+      })
+      clips.forEach((clip) => watcher.observe(clip))
+      if (!playing) clips.forEach((clip) => (clip.controls = true))
+      // a click on a clip pauses them all, another one plays them again
+      else clips.forEach((clip) => (clip.onclick = () => {
+        playing = !playing
+        update()
+      }))
+    </script>
   </body>
 </html>
