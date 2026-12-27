@@ -93,6 +93,7 @@ WALK_PAST = (  # not in the way of your feet, or given a footprint of its own
     "board",
     "wallpanel",
     "stair",
+    "detail",
 )
 MAX_MODEL_FACES = 6000
 
@@ -180,7 +181,7 @@ def sort_one(parts, thing, matrix, is_model, depsgraph):
     glassy = bool(slot) and slot.name.split(".")[0] in GLASSY
     if kind.startswith("door "):
         parts.add("door|" + kind[5:], mesh)
-    elif kind == "inside":
+    elif kind in ("inside", "detail"):
         parts.add(("fx|" if glassy else "in|") + room, mesh)
     elif kind in ("city", "ground"):
         parts.add("city|", mesh)

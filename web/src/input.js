@@ -1,6 +1,7 @@
 // Mouse, touch, keyboard and joystick.
 import * as THREE from 'three'
 import { frameCamera } from './above.js'
+import { isBuilding } from './build.js'
 import { floorAt, isBelow } from './floors.js'
 import { reflectionTarget } from './floor-reflection.js'
 import { fitHouse } from './house/house.js'
@@ -89,7 +90,7 @@ function endDrag(event) {
   drag = null
   canvas.style.cursor = 'grab'
   const isClick = event.type === 'pointerup' && distance <= 6 && performance.now() - startedAt <= 500
-  if (!isClick || state.mode === 'outside') return
+  if (!isClick || state.mode === 'outside' || isBuilding()) return
   const hit = hitAt(event) || groundAhead()
   if (!hit) return
   if (state.mode === 'top') clickFromAbove(hit)

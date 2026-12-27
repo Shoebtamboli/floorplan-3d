@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { OUTSIDE, day } from './daylight.js'
 import { POLISHED, reflection } from './floor-reflection.js'
 import { openness } from './movables.js'
+import { probeFor } from './probe.js'
 import { LAMP_COLOUR, floorOf, floors, level, packed, plan, surroundings } from './setup.js'
 import { lightMaps } from './textures.js'
 
@@ -99,9 +100,10 @@ function reflectedRoom({ strength, blur }) {
   `
 }
 
-function declarations(neighbours, isBaked, maps, polish) {
+function declarations(neighbours, isBaked, maps, polish, isProbed) {
   const lines = ['uniform float ownLevel, night;', 'uniform vec3 lampColour, skyLight, sunBounce;']
   for (let i = 0; i < neighbours; i++) lines.push(`uniform float neighbourLevel${i};`)
+  if (isProbed) lines.push('uniform float probeOn;')
   if (isBaked) {
     lines.push('uniform vec3 mapPeaks;', 'uniform float neighbourPeaks[6];')
     for (let i = 0; i < maps; i++) lines.push(`uniform sampler2D roomMap${i};`)
@@ -165,6 +167,8 @@ export function lightLike(room, material, isBaked) {
     values.reflectionPicture = reflection.picture
     values.reflectionMatrix = reflection.matrix
   }
+  const probeOn = probeFor(room, material)
+  if (probeOn) values.probeOn = probeOn
   const maps = isBaked ? lightMaps[room].length - 1 : 0
   if (isBaked) material.lightMap = lightMaps[room][0]
   material.envMap = surroundings
@@ -177,13 +181,13 @@ export function lightLike(room, material, isBaked) {
       ? bakedLight(neighbours.length, maps - 1)
       : averagedLight(neighbours.length, isSheer)
     shader.fragmentShader =
-      declarations(neighbours.length, isBaked, maps, polish) +
+      declarations(neighbours.length, isBaked, maps, polish, probeOn) +
       shader.fragmentShader.replace(
         '#include <lights_fragment_maps>',
         `${light}
         irradiance += light * PI;
         radiance += getIBLRadiance(geometryViewDir, geometryNormal, material.roughness)
-          * (.015 + min(dot(light, vec3(.33)), 1.2) * .34)${polish ? ' * (1. - reflectionOn)' : ''};
+          * ${probeOn ? 'mix(.015 + min(dot(light, vec3(.33)), 1.2) * .34, 1., probeOn)' : '(.015 + min(dot(light, vec3(.33)), 1.2) * .34)'}${polish ? ' * (1. - reflectionOn)' : ''};
         ${polish ? reflectedRoom(polish) : ''}
         ${isOutside(room) ? `reflectedLight.directDiffuse *= ${number(OUTSIDE)}; reflectedLight.directSpecular *= ${number(OUTSIDE)};` : ''}`,
       )
@@ -197,6 +201,6 @@ export function lightLike(room, material, isBaked) {
         )
   }
   const polishKey = polish ? `${polish.strength}/${polish.blur}` : ''
-  material.customProgramCacheKey = () => [neighbours.length, isBaked, polishKey, isSheer, isOutside(room)].join()
+  material.customProgramCacheKey = () => [neighbours.length, isBaked, polishKey, isSheer, isOutside(room), Boolean(probeOn)].join()
   return material
 }

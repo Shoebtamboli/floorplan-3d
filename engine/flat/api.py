@@ -31,7 +31,22 @@ from flat.furniture.extras import (
     wall_unit,
     washing_machine,
 )
-from flat.furniture.kitchen import counter, fridge
+from flat.furniture.kitchen import (
+    burners,
+    chimney,
+    clay_pot,
+    counter,
+    cutting_board,
+    dish_cloth,
+    fridge,
+    hob,
+    jars,
+    kettle,
+    pressure_cooker,
+    sink,
+    soap,
+    socket,
+)
 from flat.furniture.media import television
 from flat.furniture.openers import OPENERS, mark_part
 from flat.furniture.outdoor import lamp_string, lantern, lounger, planter, sunshade, swing

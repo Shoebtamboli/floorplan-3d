@@ -76,6 +76,11 @@ MATERIALS = dict(
     upvc=plain("upvc", (0.85, 0.85, 0.85), 0.35),
     black=plain("black", (0.02, 0.02, 0.022), 0.4),
     steel=plain("steel", (0.6, 0.6, 0.6), 0.25, 1.0),
+    basin=plain("basin", (0.42, 0.43, 0.44), 0.34),  # the inside of a steel sink: dull, so that it can hold light
+    iron=plain("iron", (0.028, 0.028, 0.030), 0.62),
+    shade=plain("shade", (0.30, 0.305, 0.315), 0.45),
+    apple=plain("apple", (0.42, 0.035, 0.025), 0.32),
+    orange=plain("orange", (0.78, 0.27, 0.03), 0.42),
     ceramic=plain("ceramic", (0.88, 0.88, 0.87), 0.08),
     water=plain("water", (0.22, 0.50, 0.55), 0.05),
     mirror=plain("mirror", (0.9, 0.9, 0.9), 0.02, 1.0),
@@ -92,6 +97,7 @@ MATERIALS = dict(
     grey=fabric("grey", (0.42, 0.40, 0.37)),
 )
 MATERIALS.update(
+    inox=surface("inox", "brushed", 0.30, metal=1.0),
     walnut=surface("walnut", "walnut", 0.42),
     oakl=surface("oakl", "oakl", 0.5),
     flute=surface("flute", "flute", 0.48),

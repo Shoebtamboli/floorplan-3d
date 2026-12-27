@@ -9,6 +9,7 @@ from flat.rooms.outdoor import balcony, terrace, utility
 from flat.rooms.small import lobby, passage, pooja, study
 from flat.rooms.stairs import stairs
 from flat.rooms.toilet import toilet
+from flat.shapes import DICE
 
 RULES = {
     "balcony": balcony,
@@ -30,6 +31,7 @@ RULES = {
 
 def furnish(room):
     """Lay out one room by its type. A store stays empty."""
+    DICE.seed(room)  # every room has its own dice: a change in one leaves the light of the others
     rule = RULES.get(ROOM_TYPE[room])
     if rule:
         rule(room)

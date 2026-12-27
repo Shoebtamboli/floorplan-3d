@@ -7,11 +7,24 @@ import bkit as K
 from flat.boxes import DIRECTION, footprint, plan_box, point_at, wall_box
 from flat.furniture.decor import vase
 from flat.furniture.extras import fruit_bowl, wall_unit
-from flat.furniture.kitchen import counter, fridge
-from flat.materials import MATERIALS
+from flat.furniture.kitchen import (
+    burners,
+    chimney,
+    clay_pot,
+    counter,
+    cutting_board,
+    dish_cloth,
+    fridge,
+    hob,
+    jars,
+    kettle,
+    pressure_cooker,
+    sink,
+    soap,
+    socket,
+)
 from flat.placing import FOCUS, OPPOSITE, TAKEN, door_dist, find_place, fits, note, reserve, wall_runs
 from flat.project import MAIN_RECT
-from flat.shapes import lathe
 
 COUNTER_DEPTH = 0.64
 MIN_COUNTER = 1.2
@@ -92,24 +105,24 @@ def kitchen(room):
 
     main = Side(line, start, end)
     reserve(room, main.rect())
-    counter(room, main.at, main.face, main.left, main.right, skip=main.windows)
-    sink = place_sink(main, corner)
+    cut = counter(room, main.at, main.face, main.left, main.right, skip=main.windows)
+    sink_at = place_sink(main, corner, cut)
 
     second = Side(corner["line"], *corner["counter"]) if corner else None
     if second:
         counter(room, second.at, second.face, second.left, second.right, skip=second.windows)
         reserve(room, second.rect())
-        hob_side, hob = second, 0
+        hob_side, hob_at = second, 0
         if second.length / 2 > 0.72 and not second.windows:
             place_shelves(second)
     else:
-        hob_side, hob = main, beside_the_sink(main, sink)
-    place_hob(hob_side, hob)
+        hob_side, hob_at = main, beside_the_sink(main, sink_at)
+    place_hob(room, hob_side, hob_at)
 
-    hob_on_main = hob if hob_side is main else None
+    hob_on_main = hob_at if hob_side is main else None
     place_wall_units(room, main, hob_on_main)
-    place_decoration(main, sink, hob_on_main)
-    place_mat(room, main, sink, bool(corner))
+    place_decoration(main, sink_at, hob_on_main)
+    place_mat(room, main, sink_at, bool(corner))
     FOCUS[room] = point_at(main.at, main.face, 0.4, 0)
 
 
@@ -220,22 +233,15 @@ def beside_the_sink(side, sink):
 # ---------------------------------------------------------------- putting things there
 
 
-def place_sink(side, corner):
+def place_sink(side, corner, cut):
     """Under the widest window, else three quarters along. Returns its position."""
     if side.windows:
-        sink = sum(max(side.windows, key=lambda window: window[1] - window[0])) / 2
+        middle = sum(max(side.windows, key=lambda window: window[1] - window[0])) / 2
     else:
-        sink = side.left + side.length * (0.72 if corner else 0.75)
-    sink = min(max(sink, side.left + 0.42), side.right - 0.42)
-
-    at, face = side.at, side.face
-    wall_box("sink", at, face, 0.12, 0.52, sink - 0.32, sink + 0.32, 0.892, 0.903, "steel")
-    wall_box("bowl", at, face, 0.16, 0.48, sink - 0.28, sink + 0.28, 0.898, 0.9045, "char", bevel=0)
-    x, y = point_at(at, face, 0.07, sink)
-    K.cyl("tap", x, -y, 0.013, 0.90, 1.20, MATERIALS["brass"])
-    wall_box("tap", at, face, 0.07, 0.30, sink - 0.011, sink + 0.011, 1.185, 1.205, "brass")
-    wall_box("tap", at, face, 0.288, 0.304, sink - 0.008, sink + 0.008, 1.12, 1.19, "brass")
-    return sink
+        middle = side.left + side.length * (0.72 if corner else 0.75)
+    middle = min(max(middle, side.left + 0.42), side.right - 0.42)
+    sink(side.at, side.face, middle, cut)
+    return middle
 
 
 def place_shelves(side):
@@ -248,19 +254,14 @@ def place_shelves(side):
         vase(x, y, 1.895, 0.22, "clayp", 0)
 
 
-def place_hob(side, hob):
+def place_hob(room, side, middle):
     at, face = side.at, side.face
-    wall_box("hob", at, face, 0.07, 0.55, hob - 0.30, hob + 0.30, 0.90, 0.906, "tv")
-    for out in (0.20, 0.42):
-        for along in (-0.15, 0.15):
-            x, y = point_at(at, face, out, hob + along)
-            K.cyl("burner", x, -y, 0.065, 0.906, 0.922, MATERIALS["black"])
-    x, y = point_at(at, face, 0.20, hob - 0.15)
-    pot = [(0.09, 0.925), (0.11, 0.94), (0.112, 1.04), (0.105, 1.045), (0.10, 1.06), (0.02, 1.075)]
-    lathe("pot", x, y, pot, "clayp")
-    if not side.has_window_at(hob, 0.30):
-        wall_box("hood", at, face, 0.0, 0.43, hob - 0.33, hob + 0.33, 1.62, 2.30, "chalk", bevel=0.03)
-        wall_box("hood", at, face, 0.01, 0.42, hob - 0.30, hob + 0.30, 1.60, 1.625, "steel", bevel=0)
+    hob(at, face, middle)
+    back_left, back_right, *_ = burners(middle)
+    clay_pot(at, face, *back_left)
+    pressure_cooker(at, face, *back_right)
+    if not side.has_window_at(middle, 0.30):
+        chimney(room, at, face, middle)
 
 
 def place_wall_units(room, side, hob):
@@ -275,15 +276,38 @@ def place_wall_units(room, side, hob):
                 wall_unit(room, side.at, side.face, left_, right_)
 
 
-def place_decoration(side, sink, hob):
-    """A fruit bowl and a plant where the counter is free."""
-    spots = [side.left + 0.75 + 0.1 * i for i in range(int((side.length - 1.1) / 0.1) + 1)]
-    spots = [s for s in spots if abs(s - sink) > 0.60 and (hob is None or abs(s - hob) > 0.62)]
-    if spots:
-        fruit_bowl(*point_at(side.at, side.face, 0.30, spots[0]), 0.90)
-    if len(spots) > 4:
-        x, y = point_at(side.at, side.face, 0.24, spots[-1])
+def place_decoration(side, sink_at, hob_at):
+    """Everyday things where the counter is free, from the far end towards the sink and on."""
+    at, face = side.at, side.face
+    busy = sorted([(sink_at - 0.32, sink_at + 0.32)] + ([] if hob_at is None else [(hob_at - 0.33, hob_at + 0.33)]))
+    edges = [side.left + 0.06, *(edge for part in busy for edge in part), side.right - 0.06]
+    free = [[a, b] for a, b in zip(edges[::2], edges[1::2])]
+
+    def plant(along):
+        x, y = point_at(at, face, 0.24, along)
         K.place("potted_plant_04", x, -y, z=0.90, height=0.27)
+
+    soap(at, face, sink_at + (0.36 if any(a <= sink_at + 0.32 and b > sink_at + 0.42 for a, b in free) else -0.36))
+    for gap in free:  # the soap stands there
+        gap[0], gap[1] = gap[0] + 0.09 * (abs(gap[0] - sink_at - 0.32) < 0.01), gap[1] - 0.09 * (abs(gap[1] - sink_at + 0.32) < 0.01)
+    things = [
+        (0.36, lambda s: fruit_bowl(*point_at(at, face, 0.34, s), 0.90)),
+        (0.24, lambda s: kettle(at, face, s)),
+        (0.30, lambda s: jars(at, face, s)),
+        (0.22, plant),
+        (0.25, lambda s: cutting_board(at, face, s)),
+    ]
+    for width, put in things:
+        gap = max(free, key=lambda gap: gap[1] - gap[0])
+        if gap[1] - gap[0] >= width:
+            put(gap[0] + width / 2)
+            gap[0] += width
+    dish_cloth(at, face, sink_at)
+    for a, b in side.solid_parts(margin=0.05):
+        spot = a + 0.30
+        if b - a > 0.45 and (hob_at is None or abs(spot - hob_at) > 0.45):
+            socket(at, face, spot)
+            break
 
 
 def place_mat(room, side, sink, has_corner):

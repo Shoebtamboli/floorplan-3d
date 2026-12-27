@@ -8,7 +8,7 @@ const plain = (colour, roughness, metalness = 0) => ({ colour, roughness, metaln
 const plaster = (colour) => ({ colour, roughness: 0.92, texture: 'lime' })
 const woven = (colour) => ({ colour, roughness: 0.95, texture: 'weave', bumps: 'linen_n' })
 const boucle = (colour) => ({ colour, roughness: 0.98, texture: 'boucle', bumps: 'boucle_n' })
-const picture = (texture, roughness) => ({ colour: [1, 1, 1], roughness, texture })
+const picture = (texture, roughness, metalness = 0) => ({ colour: [1, 1, 1], roughness, metalness, texture })
 
 const LOOK = {
   // paint, metal, ceramic
@@ -21,6 +21,11 @@ const LOOK = {
   black: plain([0.02, 0.02, 0.022], 0.4),
   steel: plain([0.62, 0.62, 0.63], 0.34, 0.45),
   brass: plain([0.62, 0.43, 0.2], 0.3, 0.55),
+  basin: plain([0.42, 0.43, 0.44], 0.3, 0.25),
+  iron: plain([0.028, 0.028, 0.03], 0.62),
+  shade: plain([0.3, 0.305, 0.315], 0.45),
+  apple: plain([0.42, 0.035, 0.025], 0.32),
+  orange: plain([0.78, 0.27, 0.03], 0.42),
   ceramic: plain([0.88, 0.88, 0.87], 0.1),
   water: plain([0.22, 0.5, 0.55], 0.05),
   tv: plain([0.006, 0.006, 0.008], 0.1),
@@ -51,6 +56,8 @@ const LOOK = {
   grey: woven([0.42, 0.4, 0.37]),
   cream: boucle([0.86, 0.8, 0.7]),
   mush: boucle([0.52, 0.44, 0.35]),
+
+  inox: picture('brushed', 0.21, 0.95), // brushed steel, on kitchen appliances
 
   // wood, stone, tiles
   oak: picture('oakl', 0.5),
@@ -85,7 +92,7 @@ const made = {}
 
 export function materialFor(name, room, isBaked) {
   // Blender sees no diffuse light on metal: use the room's average
-  if (name === 'steel' || name === 'brass') isBaked = false
+  if (['inox', 'steel', 'brass'].includes(name)) isBaked = false
   return (made[`${name}|${room}|${isBaked}`] ||= makeMaterial(name, room, isBaked))
 }
 

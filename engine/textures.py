@@ -396,5 +396,8 @@ lay(a, np.abs(y - (0.55 + 0.12 * np.sin(x * 6))) < 0.17 + 0.05 * np.sin(x * 9), 
 lay(a, np.abs(y - (0.45 + 0.10 * np.sin(x * 5 + 1.5))) < 0.035, OCH)
 lay(a, (((x - 0.76) * 1.57) ** 2 + (y - 0.30) ** 2) < 0.12**2, TERRA)
 fin("pic9", a, (1, 1))
+# ---- brushed steel: fine upright strokes, painted last so that every other picture keeps its dice
+strokes = noise(512, 512, 170, 1, 2) * 0.6 + noise(512, 512, 60, 2, 3) * 0.4
+save("brushed", np.repeat((0.60 + 0.08 * strokes)[..., None], 3, 2) * np.array((1, 1, 1.01), np.float32), (0.25, 0.60))
 json.dump(SZ, open(f"{H}/tex/sizes.json", "w"))
 print(len(SZ), "textures")

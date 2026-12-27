@@ -92,9 +92,11 @@ FLAT=<folder> bash $SKILL/web/check.sh
 ```
 
 `check.sh` must say `pass:true` on every line and `page errors: none`. It clicks every switch, door, cupboard and TV,
-tries keyboard, mouse and joystick, lets the walkthrough button walk to every room, pushes against every wall, and checks dusk, sun direction, the view from above and a phone-sized window, in a hidden
-Chrome, never in the owner's own tab. Then look at `shots/night.png`, `day.png` and `top.png` yourself. After a change to the page
-only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and say what was tested and what was not.
+tries keyboard, mouse and joystick, lets the walkthrough button walk to every room, plays "Watch it build" to the end,
+pushes against every wall, and checks dusk, sun direction, the view from above and a phone-sized window, in a hidden
+Chrome, never in the owner's own tab. Then look at `shots/night.png`, `day.png` and `top.png` yourself. After a change
+to the page only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and say what was tested and what
+was not.
 
 ## A house
 
@@ -153,6 +155,12 @@ Ask for the sizes of a real lift: it needs a pit and headroom, and the plan does
 - **A balcony door along two parts of an L-shaped room** crashed the curtains; test new rules on a hall of two rects.
 - **A dark dashed line at the top of a wall** was the edge of the balcony slab above, in the same plane as the wall. The page now
   draws `ext` a hair further away. Do not guess at such a line: cast a ray through the pixel and list what it hits.
+- **A kitchen of plain boxes looks fake** however good the light is. Seals, feet, knobs, grates, a drain and a few things
+  left lying about make it real; they are in `engine/flat/furniture/kitchen.py`. Small or shiny pieces are called `detail`:
+  they take the average light of the room, because tiny pieces in the light map come out as patches.
+- **Steel needs a room to reflect.** `web/src/probe.js` photographs the kitchen from its middle for its metal.
+- **"Watch it build" needs no extra data.** `pieces.js` takes the model apart by what hangs together, `plan-drawing.js` cuts
+  the walls at a height. Walls are known by their material (`paint`, `ext`, `btile`; their ends at openings are `upvc`).
 - **Black crumbs at edges**: fill the gaps between map islands before any filter.
 - **Hundreds of shaders.** Room figures go into uniforms, never into shader code; otherwise the first visit takes a minute.
 - **Sun lamp stays visible at intensity 0.** Switching it off rebuilds every shader at sunset.

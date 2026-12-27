@@ -2,6 +2,15 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
+## 0.2.0 (2026-12-27)
+
+- **Watch it build:** a button plays about half a minute: the plan lies flat, the walls rise out of it, the rooms are
+  furnished one after the other, and you land inside. In a house it shows the floor you are on.
+- **A kitchen that looks used:** a gas hob with grates and knobs, a steel chimney up to the ceiling, a sink with a bowl
+  and a drain, a fridge with seals and handles, a pressure cooker, kettle, fruit, soap and a cloth.
+- Steel, brass and dark glass in a kitchen reflect the room itself.
+- Every room has its own dice: changing one no longer makes the light of the others out of date.
+
 ## 0.1.1 (2026-12-27)
 
 - **Walkthrough button:** the page walks slowly through every room by itself, up the stairs too. Drag to look

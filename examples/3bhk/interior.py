@@ -168,10 +168,12 @@ for i in range(5):
 picture((4.55, 2.75), "N", 1.15, 0.78, 1.52, "pic9", "oakl", 0.04)
 # ================================================ kitchen: olive below, marble slab, open walnut shelves
 KT = "Kitchen"
+BACK, SIDE = ((4.475, -2.90), "S"), ((1.95, -1.77), "E")  # the wall behind the sink, the wall behind the hob
+bases = []
 for r in ((1.95, -2.90, 5.15, -2.30), (1.95, -2.30, 2.55, -0.88)):
-    plan_box("base", *r, 0.10, 0.86, "lacq", bevel=0.002)
+    bases.append(plan_box("base", *r, 0.10, 0.86, "lacq", bevel=0.002))
     plan_box("plinth", *r, 0, 0.10, "black", bevel=0)
-plan_box("top", 1.95, -2.90, 5.15, -2.27, 0.86, 0.90, "slab")
+top = plan_box("top", 1.95, -2.90, 5.15, -2.27, 0.86, 0.90, "slab")
 plan_box("top", 1.95, -2.27, 2.58, -0.88, 0.86, 0.90, "slab")
 plan_box("splash", 1.95, -2.90, 5.15, -2.885, 0.90, 1.50, "slab", bevel=0)
 plan_box("splash", 1.95, -2.885, 1.965, -0.88, 0.90, 2.30, "slab", bevel=0)
@@ -188,8 +190,7 @@ for y in (-1.82, -1.35):
     plan_box("seam", 2.549, y - 0.002, 2.552, y + 0.002, 0.12, 0.85, "black", bevel=0)
 for a in (-2.18, -1.71, -1.24):
     plan_box("pull", 2.55, a, 2.57, a + 0.24, 0.795, 0.805, "brass", bevel=0)
-plan_box("hood", 1.965, -2.10, 2.40, -1.44, 1.62, 2.30, "chalk", bevel=0.03)
-plan_box("hood", 1.97, -2.06, 2.39, -1.48, 1.60, 1.625, "steel", bevel=0)
+chimney(KT, *SIDE, 0)
 for z in (1.50, 1.86):
     plan_box("shelf", 1.965, -2.89, 2.24, -2.14, z, z + 0.035, "walnut", bevel=0.002)
     plan_box("shelf", 1.965, -1.40, 2.24, -0.90, z, z + 0.035, "walnut", bevel=0.002)
@@ -208,72 +209,20 @@ for x in (3.0, 3.8, 4.6):
     add_light(KT, "POINT", (x, -2.66, 1.44), 3.5, size=0.04)
 for y in (-2.5, -1.14):
     add_light(KT, "POINT", (2.12, y, 1.47), 1.6, size=0.04)
-plan_box("hob", 2.02, -2.07, 2.50, -1.47, 0.90, 0.906, "tv")
-for x, y in ((2.15, -1.92), (2.37, -1.92), (2.15, -1.62), (2.37, -1.62)):
-    K.cyl("burner", x, -y, 0.065, 0.906, 0.922, MATERIALS["black"])
-lathe(
-    "pot",
-    2.15,
-    -1.62,
-    [(0.09, 0.925), (0.11, 0.94), (0.112, 1.04), (0.105, 1.045), (0.10, 1.06), (0.02, 1.075)],
-    "clayp",
-)
-plan_box("sink", 4.15, -2.78, 4.80, -2.38, 0.892, 0.903, "steel")
-plan_box("bowl", 4.19, -2.74, 4.76, -2.42, 0.898, 0.9045, "char", bevel=0)
-K.cyl("tap", 4.47, 2.83, 0.013, 0.90, 1.20, MATERIALS["brass"])
-plan_box("tap", 4.459, -2.83, 4.481, -2.60, 1.185, 1.205, "brass")
-plan_box("tap", 4.462, -2.612, 4.478, -2.596, 1.12, 1.19, "brass")
-plan_box("board", 3.25, -2.876, 3.55, -2.855, 0.90, 1.30, "oakl", bevel=0.006)
-lathe(
-    "bowl",
-    3.05,
-    -2.60,
-    [(0.06, 0.90), (0.13, 0.93), (0.16, 0.985), (0.155, 0.985), (0.12, 0.938), (0.03, 0.915)],
-    "trav",
-)
-for dx, dy, m in ((-0.05, 0, "ochre"), (0.04, 0.04, "terra"), (0.03, -0.05, "ochre")):
-    cushion("fruit", (3.05 + dx, -2.60 + dy), "S", 0, 0, 0.985, (0.07, 0.07, 0.07), m, 0.034, 0, cuts=5)
+hob(*SIDE, 0)
+back_left, back_right, *_ = burners(0)
+clay_pot(*SIDE, *back_left)
+pressure_cooker(*SIDE, *back_right)
+sink(*BACK, 0, (bases[0], top))
+soap(*BACK, 0.38)
+dish_cloth(*BACK, 0)
+cutting_board((3.42, -2.90), "S", 0)
+kettle((2.72, -2.90), "S", 0)
+socket((2.50, -2.90), "S", 0)
+fruit_bowl(3.05, -2.58, 0.90)
 K.place("potted_plant_04", 3.78, 2.62, z=0.90, height=0.27)
 plan_box("rug", 2.95, -2.10, 4.75, -1.45, 0.004, 0.016, "jute")
-for a in ((1.97, -0.84, 2.56, -0.82), (1.97, -0.22, 2.56, -0.20), (1.97, -0.82, 1.99, -0.22)):
-    plan_box("fridge", *a, 0.02, 1.80, "steel", bevel=0)
-plan_box("fridge", 1.99, -0.82, 2.56, -0.22, 1.78, 1.80, "steel", bevel=0)
-plan_box("fridge", 1.99, -0.82, 2.56, -0.22, 0.02, 0.06, "steel", bevel=0)
-plan_box("inside", 1.991, -0.819, 2.0, -0.221, 0.06, 1.78, "ceramic", bevel=0)
-plan_box("inside", 1.991, -0.82, 2.55, -0.81, 0.06, 1.78, "ceramic", bevel=0)
-plan_box("inside", 1.991, -0.23, 2.55, -0.22, 0.06, 1.78, "ceramic", bevel=0)
-plan_box("inside", 1.991, -0.82, 2.55, -0.22, 1.12, 1.16, "ceramic", bevel=0)
-for z in (0.10, 0.42, 0.74, 1.45):
-    plan_box("inside", 2.0, -0.81, 2.48, -0.23, z, z + 0.012, "glass", bevel=0)
-for x, y, z, w, h, m in (
-    (2.1, -0.72, 0.112, 0.16, 0.20, "ochre"),
-    (2.3, -0.45, 0.112, 0.14, 0.16, "burg"),
-    (2.12, -0.68, 0.432, 0.10, 0.24, "linen"),
-    (2.27, -0.52, 0.432, 0.09, 0.26, "olive"),
-    (2.2, -0.36, 0.432, 0.12, 0.12, "cream"),
-    (2.15, -0.62, 0.752, 0.22, 0.10, "terra"),
-    (2.3, -0.38, 0.752, 0.12, 0.18, "ochre"),
-    (2.15, -0.6, 1.17, 0.22, 0.16, "flax"),
-    (2.2, -0.4, 1.462, 0.18, 0.14, "cream"),
-):
-    plan_box("inside", x, y, x + w, y + w * 0.8, z, z + h, m, bevel=0.015, seg=3)
-for k, z0, z1, p0, p1 in (
-    ("Fridge", 0.02, 1.135, 0.75, 1.08),
-    ("Freezer", 1.145, 1.80, 1.20, 1.45),
-):
-    mark_part(plan_box("leaf", 2.562, -0.84, 2.60, -0.20, z0, z1, "steel", bevel=0.006), k)
-    mark_part(plan_box("pull", 2.60, -0.80, 2.63, -0.78, p0, p1, "black"), k)
-    OPENERS.append(
-        dict(
-            id=k,
-            room="Kitchen",
-            kind="hinge",
-            hinge=[2.581, -0.20],
-            out=[1, 0],
-            along=[0, -1],
-            w=0.64,
-        )
-    )
+fridge(KT, (1.95, -0.52), "E")
 soffit(KT, (1.95, -2.90, 5.15, -0.15), band=0.36, sides="ESW", w=6)
 # ================================================ dry balcony
 plan_box("washer", 5.33, -2.05, 5.93, -1.45, -0.02, 0.85, "ceramic", bevel=0.02)

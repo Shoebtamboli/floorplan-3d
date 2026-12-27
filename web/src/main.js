@@ -1,6 +1,7 @@
 // Start the page, then run it frame by frame. A frame is drawn only while something changes.
 import * as THREE from 'three'
 import { placeLabels, setMode } from './above.js'
+import { build, finishBuild, isBuilding, startBuild } from './build.js'
 import { momentNow, playDay, setTime, wantedExposure } from './clock.js'
 import { day } from './daylight.js'
 import { drawReflection, reflectionTarget } from './floor-reflection.js'
@@ -32,6 +33,7 @@ import {
   surroundingBlocks,
   televisions,
 } from './setup.js'
+import { updateProbes } from './probe.js'
 import { switchTelevision } from './television.js'
 import { isTouring, startTour, stopTour, tour } from './tour.js'
 import { goTo, isFree, landAt, me, roomAt, roomHere, step, walk } from './walk.js'
@@ -41,6 +43,7 @@ import { goTo, isFree, landAt, me, roomAt, roomHere, step, walk } from './walk.j
 function tick(seconds) {
   const isWalking = state.mode === 'walk'
   tour(seconds)
+  build(seconds)
   if (isWalking) {
     walk(seconds)
     noticeRoom()
@@ -97,15 +100,16 @@ function draw() {
   for (const { material, room, strength } of lamps) material.emissiveIntensity = strength * level[room].value
   for (const { mirror, room } of mirrors) mirror.visible = canSeeInto(room)
   const shadowsMoved = renderer.shadowMap.needsUpdate
+  const below = isBelow(me.z)
+  const onTheGround = below && !inStairs(me.x, me.y)
+  const underSky = isUnderSky(me.x, me.y, me.z)
+  if (house && state.mode === 'walk') showOnly(below ? 'stairs' : underSky ? 'terrace' : null)
+  if (state.mode === 'walk' && !shownPart) updateProbes() // only while the rooms are there to be seen
   drawReflection()
   if (house && state.mode === 'walk') {
     // the house and the street first, then the rooms over them
     renderer.autoClear = false
     renderer.clear()
-    const below = isBelow(me.z)
-    const onTheGround = below && !inStairs(me.x, me.y)
-    const underSky = isUnderSky(me.x, me.y, me.z)
-    showOnly(below ? 'stairs' : underSky ? 'terrace' : null)
     drawHouse(onTheGround ? 'ground' : underSky ? 'terrace' : 'room')
     // From the ground you see the staircase only through its door: keep the depth of the house, and let the
     // house win where both have the same wall.
@@ -119,7 +123,7 @@ function draw() {
   renderer.toneMappingExposure = state.exposure
   renderer.render(scene, camera)
   renderer.getContext().depthRange(0, 1)
-  if (state.mode === 'top') placeLabels()
+  if (state.mode === 'top' && !isBuilding()) placeLabels()
 }
 
 let hiddenRooms = [] // what was taken away
@@ -195,6 +199,8 @@ $('#tour').onclick = () => {
   startTour({ again: isOutside })
 }
 
+$('#build').onclick = () => (isBuilding() ? finishBuild() : startBuild())
+
 function shutAtOnce(id) {
   openOrShut(id, false)
   movables[id].moved = 1
@@ -215,6 +221,7 @@ async function prepareShaders() {
 
 // For the tests in web/tests, and for trying things in the browser's console.
 window.flat = {
+  build: { start: startBuild, isBuilding },
   camera,
   day,
   enter,

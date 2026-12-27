@@ -16,12 +16,30 @@ def bowl(x, y, z, material="clayp"):
 
 
 def fruit_bowl(x, y, z):
-    profile = [(0.06, 0), (0.13, 0.03), (0.16, 0.085), (0.155, 0.085), (0.12, 0.038), (0.03, 0.015)]
-    lathe("bowl", x, y, [(r, z + dz) for r, dz in profile], "trav")
-    for dx, dy, material in ((-0.05, 0, "ochre"), (0.04, 0.04, "terra"), (0.03, -0.05, "ochre")):
-        cushion(
-            "fruit", (x + dx, y + dy), "S", 0, 0, z + 0.085, (0.07, 0.07, 0.07), material, 0.034, 0, cuts=5
-        )
+    profile = [(0.055, 0), (0.09, 0.008), (0.13, 0.032), (0.158, 0.075), (0.160, 0.085), (0.155, 0.085), (0.125, 0.041), (0.085, 0.018), (0.03, 0.014)]
+    lathe("detail", x, y, [(r, z + dz) for r, dz in profile], "trav", 48)
+    for dx, dy, high, material in (
+        (-0.052, -0.012, 0.022, "orange"),
+        (0.040, 0.044, 0.024, "apple"),
+        (0.036, -0.044, 0.023, "orange"),
+        (-0.030, 0.058, 0.026, "apple"),
+        (0.002, 0.002, 0.066, "apple"),
+    ):
+        fruit(x + dx, y + dy, z + high, material)
+
+
+def fruit(x, y, z, material):
+    """An apple with its two hollows and a stalk, or an orange."""
+    r = 0.036
+    hollow = 0.011 if material == "apple" else 0.002
+    profile = []
+    for i in range(13):
+        down = math.pi * (12 - i) / 12
+        dent = hollow * (max(0, abs(math.cos(down)) - 0.72) / 0.28) ** 2
+        profile.append((max(0.001, r * math.sin(down) * 1.04), z + r + (r - dent) * math.cos(down) * 0.94))
+    lathe("detail", x, y, profile, material, 24)
+    if material == "apple":
+        K.cyl("detail", x, -y, 0.0014, z + 2 * r - 0.016, z + 2 * r + 0.005, MATERIALS["iron"], verts=8, bevel=0)
 
 
 def brass_bowl(x, y, z):

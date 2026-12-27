@@ -255,12 +255,48 @@
         border-color: var(--lamp);
         color: var(--lamp);
       }
-      #tour {
+      #shows {
         position: fixed;
         left: 50%;
         top: calc(12px + env(safe-area-inset-top));
         transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
         white-space: nowrap;
+      }
+      /* the film of the house being built: only the picture, a caption and a button to skip it */
+      #story {
+        display: none;
+        position: fixed;
+        left: 50%;
+        bottom: calc(26px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+        margin: 0;
+        padding: 10px 18px;
+        border-radius: 12px;
+        background: var(--glass);
+        gap: 14px;
+        align-items: baseline;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .building #story {
+        display: flex;
+      }
+      #story b {
+        font-size: 20px;
+      }
+      #story span,
+      #story i {
+        color: var(--dim);
+        font-style: normal;
+        font-variant-numeric: tabular-nums;
+      }
+      #story :empty {
+        display: none;
+      }
+      .building :is(#tour, #panel, #menuBtn, #clockBox, #chip, #hint, #roomSwitch, #stick, #tags, #rose, #lift) {
+        display: none !important;
       }
       #hint {
         position: fixed;
@@ -512,8 +548,11 @@
         .open #roomSwitch {
           display: none;
         }
+        #shows {
+          flex-direction: column;
+        }
         #hint {
-          top: calc(66px + env(safe-area-inset-top));
+          top: calc(118px + env(safe-area-inset-top));
           max-width: calc(100% - 28px);
         }
         #chip {
@@ -596,7 +635,11 @@
       <label class="only-outside">Measurements <input id="sizes" type="checkbox" /></label>
       <label class="only-outside">Trees <input id="trees" type="checkbox" checked /></label>
     </section>
-    <button id="tour" class="pill"></button>
+    <div id="shows">
+      <button id="tour" class="pill"></button>
+      <button id="build" class="pill">Watch it build</button>
+    </div>
+    <p id="story" aria-live="off"><b></b><span></span><i></i></p>
     <button id="menuBtn" class="pill" aria-expanded="false" aria-controls="panel">Rooms</button>
     <nav id="panel" aria-label="Rooms and lights">
       <h1>Rooms and lights</h1>

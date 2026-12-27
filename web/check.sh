@@ -48,6 +48,7 @@ node sun.test.mjs | tail -1
   run_test house tests/house.js "" $DESKTOP &
   run_test tour tests/tour.js "" $DESKTOP &
   wait
+  run_test build tests/build.js "" $DESKTOP
 }
 run_test night tests/night.js "$SHOTS/night.png" 2560 "$sheet_height"
 run_test day tests/day.js "$SHOTS/day.png" 2560 "$sheet_height"
