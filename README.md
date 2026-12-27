@@ -132,6 +132,7 @@ A plan with printed room sizes works best. Without them, every size is an estima
 | `daylight.js`, `sun.mjs`, `outside.js` | daylight; where the sun stands; sky and town |
 | `movables.js`, `television.js` | doors, cupboards and fridge; the TV picture |
 | `walk.js`, `above.js` | walking inside; the view from above |
+| `tour.js` | the walkthrough button: finds its way to every room and walks there by itself |
 | `floors.js`, `lift.js`, `lift-place.js` | heights and stairs; the lift and what of it stops you |
 | `house/` | the house from outside |
 | `input.js`, `panel.js`, `clock.js` | mouse, touch and keys; the list of switches; date and time |

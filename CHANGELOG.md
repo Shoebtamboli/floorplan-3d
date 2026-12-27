@@ -2,6 +2,12 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
+## 0.1.1 (2026-12-27)
+
+- **Walkthrough button:** the page walks slowly through every room by itself, up the stairs too. Drag to look
+  around meanwhile; walk or press Stop to take over.
+- The model of a floor can be a file next to the page.
+
 ## 0.1.0 (2026-12-26)
 
 The first numbered version.

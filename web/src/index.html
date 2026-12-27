@@ -255,6 +255,13 @@
         border-color: var(--lamp);
         color: var(--lamp);
       }
+      #tour {
+        position: fixed;
+        left: 50%;
+        top: calc(12px + env(safe-area-inset-top));
+        transform: translateX(-50%);
+        white-space: nowrap;
+      }
       #hint {
         position: fixed;
         left: 14px;
@@ -589,6 +596,7 @@
       <label class="only-outside">Measurements <input id="sizes" type="checkbox" /></label>
       <label class="only-outside">Trees <input id="trees" type="checkbox" checked /></label>
     </section>
+    <button id="tour" class="pill"></button>
     <button id="menuBtn" class="pill" aria-expanded="false" aria-controls="panel">Rooms</button>
     <nav id="panel" aria-label="Rooms and lights">
       <h1>Rooms and lights</h1>

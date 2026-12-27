@@ -33,12 +33,14 @@ import {
   televisions,
 } from './setup.js'
 import { switchTelevision } from './television.js'
+import { isTouring, startTour, stopTour, tour } from './tour.js'
 import { goTo, isFree, landAt, me, roomAt, roomHere, step, walk } from './walk.js'
 
 // ---------------------------------------------------------------- one frame
 
 function tick(seconds) {
   const isWalking = state.mode === 'walk'
+  tour(seconds)
   if (isWalking) {
     walk(seconds)
     noticeRoom()
@@ -183,6 +185,14 @@ function enter() {
   openOrShut('Entrance', true)
   state.room = ''
   showSwitches()
+}
+
+$('#tour').onclick = () => {
+  if (isTouring()) return stopTour()
+  const isOutside = state.mode === 'outside'
+  if (isOutside) enter()
+  else if (state.mode === 'top') setMode('walk')
+  startTour({ again: isOutside })
 }
 
 function shutAtOnce(id) {

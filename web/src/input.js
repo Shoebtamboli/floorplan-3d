@@ -78,6 +78,7 @@ function lookAround(event) {
   const speed = 0.0042 * (event.pointerType === 'touch' ? 1.35 : 1)
   me.yaw += dx * speed
   me.pitch = THREE.MathUtils.clamp(me.pitch + dy * speed, -1.25, 1.25)
+  state.looksFreely = 2
   canvas.style.cursor = 'grabbing'
   redraw()
 }

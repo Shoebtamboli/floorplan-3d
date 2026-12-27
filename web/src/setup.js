@@ -34,6 +34,7 @@ export const state = {
   mode: 'walk', // or 'top'
   room: '', // where you are
   goal: null, // the spot on the floor you clicked: { x, y, stuckFor }
+  looksFreely: 0, // seconds until the walkthrough turns your head again
   walked: 0, // metres, for the step
   walkedBefore: 0,
   stepStrength: 0, // 0 standing, 1 walking
