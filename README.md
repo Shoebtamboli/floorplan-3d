@@ -70,6 +70,8 @@ Start a new session in an empty folder, attach your plan and say:
 
 A plan with printed room sizes works best. Without them, every size is an estimate.
 
+To try it without a plan of your own, ask the agent to build `examples/2bhk` or `examples/house`.
+
 ## What it can and cannot do
 
 - Flats with straight walls: 2, 3 and 4 BHK. No sloped ceilings or curved walls.
@@ -80,72 +82,6 @@ A plan with printed room sizes works best. Without them, every size is an estima
 - The rules give a sound layout, not an interior designer. Expect to adjust a room or two.
 - The view outside is invented.
 - Tested on macOS with Apple silicon. Linux with an NVIDIA, AMD or Intel card should work but has not been tried. On Windows, try WSL.
-
-## Look inside
-
-| | |
-|---|---|
-| `SKILL.md` | the steps the agent follows |
-| `engine/check_plan.py` | checks a plan and draws it back |
-| `engine/build.py` | builds the flat in Blender and takes pictures |
-| `engine/export.py` | calculates the light and writes the model for the page |
-| `web/pack.py` | packs everything into one `flat.html` |
-| `web/check.sh` | tests the page in a hidden Chrome |
-| `engine/house/build.sh` | a whole house: every floor, the outside and the page |
-| `examples/` | 2 BHK, 3 BHK (furniture placed by hand), 4 BHK, and a house with two floors and a terrace |
-
-### Where things are in the code
-
-`engine/flat/` builds the flat, in this order:
-
-| File | What it does |
-|---|---|
-| `project.py` | reads `plan.json`, answers simple questions about rooms |
-| `materials.py` | every surface |
-| `boxes.py`, `shapes.py` | boxes, cushions, turned shapes, cloth |
-| `shell.py`, `joinery.py` | walls and floors; doors, windows and railings |
-| `lighting.py` | lamps, one circuit per room |
-| `furniture/` | beds, sofas, kitchens, lamps and small things |
-| `placing.py` | finds a place for a piece and keeps doors clear |
-| `rooms/` | one furnishing rule per type of room |
-| `stairs.py` | the staircase of a house and the shaft of its lift |
-| `outside.py`, `cameras.py` | the skyline; where pictures are taken from |
-| `page/parts.py` | sorts everything into one mesh per room |
-| `page/standing.py` | where you can stand, where you land, where switches go |
-| `page/links.py` | which rooms share light |
-| `page/lightmaps.py`, `page/model.py` | the light maps and the model file |
-
-`engine/house/` builds the house from outside, from the plans of its floors:
-
-| File | What it does |
-|---|---|
-| `solids.py` | walls, slabs, windows and railings of all floors as solids |
-| `mesh.py` | their surface, the plot, the wall and the gates |
-| `bake.py`, `pack.py` | the light of the sky on it; everything the page needs |
-
-`web/src/` is the page:
-
-| File | What it does |
-|---|---|
-| `main.js` | starts the page and runs it frame by frame |
-| `setup.js` | the flat's data, the renderer, and what all files share |
-| `model.js` | turns the packed model into meshes |
-| `materials.js`, `textures.js` | how every surface looks |
-| `light.js` | adds up the light of all switches on a surface |
-| `floor-reflection.js` | polished floors |
-| `daylight.js`, `sun.mjs`, `outside.js` | daylight; where the sun stands; sky and town |
-| `movables.js`, `television.js` | doors, cupboards and fridge; the TV picture |
-| `walk.js`, `above.js` | walking inside; the view from above |
-| `build.js`, `pieces.js`, `plan-drawing.js` | "Watch it build": the film, the model taken apart into single things, the plan drawn from the model |
-| `probe.js` | what the metal in a kitchen reflects |
-| `tour.js` | the walkthrough button: finds its way to every room and walks there by itself |
-| `floors.js`, `lift.js`, `lift-place.js` | heights and stairs; the lift and what of it stops you |
-| `house/` | the house from outside |
-| `input.js`, `panel.js`, `clock.js` | mouse, touch and keys; the list of switches; date and time |
-
-`web/tests/` holds one file per test; `web/check.sh` runs them all.
-
-To try it without a plan of your own, ask the agent to build `examples/2bhk` or `examples/house`.
 
 ## Credits and licence
 
