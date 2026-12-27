@@ -1,23 +1,27 @@
 # floorplan-3d
 
+[![Floor plan in, 3D home out: a flat from above, some rooms furnished, the others still a plan](docs/plan-to-home.jpg)](https://shoebtamboli.github.io/floorplan-3d/)
+
 Give your coding agent the floor plan of a flat or a whole house. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
-**[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK in your browser, nothing to install.
+**[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK and a whole house in your browser, nothing to install.
 
-[![From a floor plan to a flat you can walk through](docs/walkthrough.gif)](docs/walkthrough.mp4)
+![Watch it build: the walls rise out of the plan, the rooms are furnished one after the other, and you land inside](docs/build.gif)
 
-[Watch the whole video](docs/walkthrough.mp4) (41 seconds): a 2, a 3 and a 4 BHK, all made from their plans.
+This is **Watch it build**, a button in every home. There is also [a video](docs/walkthrough.mp4) (41 seconds) of a 2, a 3 and a 4 BHK,
+made with an earlier version.
 
 It is an [agent skill](https://code.claude.com/docs/en/skills): a folder with a `SKILL.md` that Claude Code, Codex or another agent reads and follows.
 It runs on your own computer. Your plan is not uploaded by the skill, though the agent you use does read it.
 
 **In the page:** walk with W A S D, by clicking the floor, or with a joystick on a phone. Switch lights on the wall. Open doors,
 wardrobes and the fridge, turn on the TVs. Drag the clock and see where the sun falls on any day of the year. Look at the whole flat from above.
+Or press **Start walkthrough** and be shown every room.
 
 | By day | In the evening | From above |
 |---|---|---|
-| ![By day](docs/day.jpg) | ![In the evening](docs/night.jpg) | ![From above](docs/top.jpg) |
+| ![The living room by day](docs/day.jpg) | ![The kitchen in the evening](docs/night.jpg) | ![From above](docs/top.jpg) |
 
 | A whole house | Its stairs and lift | Its terrace |
 |---|---|---|
