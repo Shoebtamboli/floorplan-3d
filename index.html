@@ -7,7 +7,7 @@
     <meta name="description" content="Give your coding agent a floor plan and get a furnished 3D home you can walk through in the browser. Free, open source, runs on your own computer." />
     <link rel="canonical" href="https://shoebtamboli.github.io/floorplan-3d/" />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Your floor plan goes in. A home you can walk through comes out." />
+    <meta property="og:title" content="Turn your floor plan into a 3D home you can walk through." />
     <meta property="og:description" content="Give your coding agent a floor plan and get a furnished 3D home you can walk through in the browser. Free, open source, runs on your own computer." />
     <meta property="og:url" content="https://shoebtamboli.github.io/floorplan-3d/" />
     <meta property="og:image" content="https://shoebtamboli.github.io/floorplan-3d/img/share-plan.jpg" />
@@ -15,9 +15,10 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A floor plan on the left, the same flat furnished in 3D on the right" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Your floor plan goes in. A home you can walk through comes out." />
+    <meta name="twitter:title" content="Turn your floor plan into a 3D home you can walk through." />
     <meta name="twitter:description" content="Give your coding agent a floor plan and get a furnished 3D home you can walk through in the browser. Free, open source, runs on your own computer." />
     <meta name="twitter:image" content="https://shoebtamboli.github.io/floorplan-3d/img/share-plan.jpg" />
+    <script>document.documentElement.classList.toggle('plays', !matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData)</script>
     <style>
       :root { --night: #101318; --ink: #f4efe6; --dim: #b9b3a8; --line: rgba(255, 255, 255, 0.13); --lamp: #ffc27a; }
       * { box-sizing: border-box; margin: 0; }
@@ -25,7 +26,7 @@
       body { background: var(--night); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, 'Segoe UI', sans-serif; }
       header, section, footer { width: min(1240px, 100% - 40px); margin-inline: auto; }
       header { padding: 72px 0 56px; position: relative; }
-      section { padding: 72px 0; border-top: 1px solid var(--line); }
+      section { padding: 72px 0; }
       .github { position: absolute; top: 20px; right: -8px; padding: 8px; color: var(--ink); }
       .github:hover { color: var(--lamp); }
       .github svg { display: block; width: 32px; height: 32px; fill: currentColor; }
@@ -43,8 +44,6 @@
       .walk { background: var(--lamp); color: #201607; }
       .walk:hover { background: #ffd39d; }
       .own:hover { background: rgba(255, 194, 122, 0.12); }
-      .size { color: var(--dim); font-size: 15px; white-space: nowrap; }
-      .home .size { margin-left: 12px; }
       /* before and after: the plan on the left of the line, the same flat in 3D on the right */
       .compare { --at: 50%; position: relative; aspect-ratio: 8 / 5; margin-top: 48px; }
       .compare > div { position: absolute; inset: 0; border-radius: 10px; overflow: hidden; background: #f6f1e8; }
@@ -91,15 +90,14 @@
       summary:hover { color: var(--lamp); }
       details p { padding: 0 0 22px; max-width: 58ch; }
       .faq { margin-top: 20px; border-top: 1px solid var(--line); }
-      footer { border-top: 1px solid var(--line); padding: 56px 0 40px; }
-      .foot { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px; }
-      .foot > div p { margin-top: 10px; max-width: 34ch; }
-      .name { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
-      .foot h2 { font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.5; }
-      .foot ul { list-style: none; padding: 0; margin-top: 6px; }
-      .foot li a { display: inline-block; padding: 6px 0; color: var(--dim); text-decoration: none; }
-      .foot li a:hover { color: var(--lamp); text-decoration: underline; }
-      .credits { margin-top: 48px; padding-top: 24px; border-top: 1px solid var(--line); font-size: 15px; }
+      footer { padding-top: 56px; }
+      .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px 40px; font-size: 15px; }
+      .foot p { max-width: 52ch; }
+      .foot nav { display: flex; flex-wrap: wrap; gap: 0 28px; margin-top: -10px; }
+      .foot nav a { padding: 10px 0; color: var(--ink); text-decoration: none; }
+      .foot nav a:hover { color: var(--lamp); text-decoration: underline; }
+      /* the name over the whole width, fading into the page */
+      .name { margin: 32px 0 0 -0.012em; font-size: min(230px, (100vw - 40px) * 0.1855); font-weight: 700; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; color: transparent; background: linear-gradient(rgba(244, 239, 230, 0.5) 25%, transparent 92%); background-clip: text; -webkit-background-clip: text; }
       @media (max-width: 860px) {
         header { padding-top: 76px; }
         section { padding: 52px 0; }
@@ -110,38 +108,130 @@
         .handle svg { width: 36px; height: 36px; }
         .homelist { gap: 52px; }
         .home { grid-template-columns: 1fr 116px; gap: 0 16px; }
-        .foot { grid-template-columns: 1fr 1fr; gap: 36px 24px; }
-        .foot > div { grid-column: 1 / -1; }
-        .foot li a { padding: 9px 0; }
         .copy { flex-wrap: wrap; padding: 14px; }
         .copy code { flex-basis: 100%; }
         .copy button { width: 100%; }
       }
       @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+      /* the start: a sheet of paper on which the scroll builds the flat */
+      .film { position: relative; --paper: #f3efe3; background: var(--paper); color: #23262d; }
+      .film section { width: auto; padding: 0; }
+      .film p { color: #57534a; text-wrap: balance; }
+      .film h1, .film h2 { max-width: none; font-size: clamp(36px, 4.1vw, 76px); line-height: 1.04; letter-spacing: -0.035em; }
+      .film .walk { background: #23262d; border-color: #23262d; color: #f4efe6; }
+      .film .walk:hover { background: #3a3f49; }
+      .film .own { border-color: #23262d; color: #23262d; }
+      .film .own:hover { background: rgba(35, 38, 45, 0.08); }
+      .film :focus-visible { outline-color: #a5521f; }
+      .film .buttons { gap: 12px; }
+      .card p { margin-top: 18px; font-size: clamp(17px, 1.35vw, 22px); }
+      .mark { position: absolute; top: 28px; left: max(20px, 5vw); font-weight: 650; letter-spacing: -0.02em; }
+      .film .github { right: max(12px, 5vw - 8px); color: #23262d; }
+      .stage { display: none; }
+      .chapter { position: relative; }
+      .chapter .card { padding: 90px max(20px, 5vw) 24px; max-width: 900px; }
+      .still { display: block; width: 100%; height: auto; }
+      .rest { position: relative; background: var(--night); }
+
+      .plays .still { display: none; }
+      .plays .stage { display: block; position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
+      .plays .stage img, .plays .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+      .plays .stage img { object-fit: contain; object-position: right; }
+      .plays .stage canvas { opacity: 0; }
+      .plays .stage.ready canvas { opacity: 1; }
+      .plays .stage.ready picture { display: none; }
+      .plays .stage::after { content: ''; position: absolute; inset: 0; background: linear-gradient(20deg, rgba(16, 19, 24, 0.86), transparent 58%); opacity: var(--inside, 0); }
+      .plays .chapter { z-index: 1; pointer-events: none; }
+      .plays .chapter a { pointer-events: auto; }
+      /* the texts lie over the film; film.js knows these heights */
+      .plays .part1 { height: 130svh; margin-top: -100svh; }
+      .plays .part2 { height: 150svh; }
+      .plays .part3 { height: 330svh; }
+      .plays .part4 { height: 190svh; }
+      .plays .card { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; width: 40%; max-width: none; padding: 0 0 0 max(20px, 5vw); }
+      .plays .part2 .card { width: 29%; }
+      .plays .part3 .card { width: 26%; }
+      .plays .part3 h2 { font-size: clamp(30px, 3.4vw, 62px); }
+      .plays .part4 .card { justify-content: flex-end; padding-bottom: 11svh; width: 46%; }
+      .plays .part4 h2 { color: #fff; }
+      .plays .part4 p { color: #f4efe6; }
+      .plays .part4 .walk { background: var(--lamp); border-color: var(--lamp); color: #201607; }
+      .plays .part4 .walk:hover { background: #ffd39d; }
+      .story { position: absolute; z-index: 1; left: max(20px, 5vw); bottom: 28px; display: flex; gap: 14px; font-size: 15px; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.3s; }
+      .story b { color: #23262d; font-weight: 600; }
+      .story i { font-style: normal; }
+      .plays .rest { margin-top: -28px; border-radius: 28px 28px 0 0; z-index: 2; }
+      @media (max-aspect-ratio: 4/5) {
+        .plays .card, .plays .part2 .card, .plays .part3 .card { width: auto; padding: 76px 20px 0; justify-content: flex-start; }
+        .plays .part4 .card { width: auto; padding: 0 20px 12svh; justify-content: flex-end; }
+        .film h1, .film h2, .plays .part3 h2 { font-size: clamp(32px, 9.2vw, 64px); }
+        .card p { margin-top: 12px; }
+        .film .buttons { margin-top: 18px; gap: 8px; }
+        .film .walk, .film .own { padding: 11px 17px; font-size: 16px; }
+        .mark { top: 24px; }
+        .film .github { top: 16px; }
+        .plays .stage img { object-fit: cover; object-position: bottom; }
+        .story { bottom: 16px; }
+      }
+      @media (max-height: 480px) and (min-aspect-ratio: 4/5) { /* a phone on its side */
+        .plays .mark, .plays .story { display: none; }
+        .film h1, .film h2, .plays .part3 h2 { font-size: clamp(22px, 3.7vw, 32px); }
+        .card p { margin-top: 10px; font-size: 15px; }
+        .film .buttons { margin-top: 14px; gap: 8px; }
+        .film .walk, .film .own { padding: 9px 14px; font-size: 14px; }
+      }
     </style>
   </head>
   <body>
-    <header>
-      <a class="github" href="https://github.com/Shoebtamboli/floorplan-3d" aria-label="floorplan-3d on GitHub">
+    <main>
+      <div class="film">
+        <div class="stage" aria-hidden="true">
+          <picture><source media="(max-aspect-ratio: 4/5)" srcset="film/tall/000.webp"><img src="film/wide/000.webp" alt=""></picture>
+          <canvas></canvas>
+          <p class="story"><b></b><span></span><i></i></p>
+        </div>
+        <section class="chapter part1">
+          <div class="card">
+            <h1>Turn your floor plan into a 3D home you can walk through.</h1>
+            <p>A free skill for Claude Code, Codex and other coding agents.</p>
+            <div class="buttons">
+              <a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through a flat</a>
+              <a class="own" href="#install">Make your own</a>
+            </div>
+          </div>
+          <span class="mark">floorplan-3d</span>
+          <a class="github" href="https://github.com/Shoebtamboli/floorplan-3d" aria-label="floorplan-3d on GitHub">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z" /></svg>
       </a>
-      <h1>Your floor plan goes in. A home you can walk through comes out.</h1>
-      <p class="lead">A free skill for Claude Code, Codex and other coding agents. Furnished rooms, working switches, the real sun of your city.</p>
-      <div class="buttons">
-        <a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through a flat</a>
-        <a class="own" href="#install">Make your own</a>
-        <span class="size">The flat is a 13 MB page, nothing to install</span>
+          <img class="still" loading="lazy" src="film/wide/000.webp" width="1600" height="900" alt="Floor plan of a flat with two bedrooms">
+        </section>
+        <section class="chapter part2">
+          <div class="card">
+            <h2>The walls rise from your plan</h2>
+            <p>Your agent draws the plan back first, so you can check it.</p>
+          </div>
+          <img class="still" loading="lazy" src="film/wide/043.webp" width="1600" height="900" alt="Low walls standing on the plan">
+        </section>
+        <section class="chapter part3">
+          <div class="card">
+            <h2>It is furnished room by room</h2>
+            <p>Say what to change before the light is calculated.</p>
+          </div>
+          <img class="still" loading="lazy" src="film/wide/136.webp" width="1600" height="900" alt="The same flat with all its furniture, seen from above">
+        </section>
+        <section class="chapter part4">
+          <div class="card">
+            <h2>Now you are inside</h2>
+            <p>Every lamp, door and wardrobe works. The sun is the sun of your city.</p>
+            <div class="buttons"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through this flat</a></div>
+          </div>
+          <img class="still" loading="lazy" src="film/wide/188.webp" width="1600" height="900" alt="The living room of the flat, with a sofa and a balcony">
+        </section>
       </div>
-      <div class="compare">
-        <div class="before"><img src="img/plan.svg" width="1400" height="1070" alt="Floor plan of a flat with two bedrooms, room sizes in metres"><span>Your plan</span></div>
-        <div class="after"><img src="img/2bhk-plan-3d.webp" width="1800" height="1376" alt="The same flat in 3D from straight above, furnished, with the lamps on"><span>In 3D</span></div>
-        <input type="range" min="0" max="100" value="50" step="any" aria-label="Slide between the floor plan and the 3D flat">
-        <i class="handle"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 16l-8 8 8 8M29 16l8 8-8 8"/></svg></i>
-      </div>
-    </header>
-    <main>
+      <div class="rest">
       <section id="inside">
         <h2>What you can do inside</h2>
+        <p class="lead">The film you just scrolled through is in every home too: press Watch it build.</p>
         <div class="clips">
           <div><video src="clips/walk.mp4" poster="clips/walk.jpg" width="720" height="404" muted loop playsinline preload="none" aria-label="Walking out to a balcony with a view of the city"></video>
             <h3>Walk through every room</h3><p>With the keyboard, by clicking the floor, or with a joystick on a phone. Or press Start walkthrough and be shown around.</p></div>
@@ -187,7 +277,7 @@
               <p>10 rooms and balconies, about 790 sq ft. The living room balcony faces east.</p>
             </div>
             <img loading="lazy" class="inside" src="img/2bhk.webp" width="1600" height="900" alt="Living room of the 2 BHK by day" />
-            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through the 2 BHK</a><span class="size">13 MB</span></div>
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">Walk through the 2 BHK</a></div>
           </article>
           <article class="home">
             <div class="compare">
@@ -201,7 +291,7 @@
               <p>14 rooms and balconies, about 1,145 sq ft. The living room balcony faces south.</p>
             </div>
             <img loading="lazy" class="inside" src="img/3bhk.webp" width="1600" height="900" alt="Living room of the 3 BHK by day" />
-            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/3bhk/">Walk through the 3 BHK</a><span class="size">18 MB</span></div>
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/3bhk/">Walk through the 3 BHK</a></div>
           </article>
           <article class="home">
             <div class="compare">
@@ -215,7 +305,7 @@
               <p>17 rooms and balconies, about 1,545 sq ft. The living room balcony faces south-west.</p>
             </div>
             <img loading="lazy" class="inside" src="img/4bhk.webp" width="1600" height="900" alt="Dining room and kitchen of the 4 BHK by day" />
-            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/4bhk/">Walk through the 4 BHK</a><span class="size">19 MB</span></div>
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/4bhk/">Walk through the 4 BHK</a></div>
           </article>
           <article class="home">
             <div class="compare">
@@ -229,7 +319,7 @@
               <p>Two floors, a terrace and the plot around them; the plan is invented. Climb the stairs or take the lift. The balconies face south.</p>
             </div>
             <img loading="lazy" class="inside" src="img/house.webp" width="1600" height="900" alt="The house from outside: two floors on columns, balconies and a terrace" />
-            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/house/">Walk through the house</a><span class="size">29 MB</span></div>
+            <div class="go"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/house/">Walk through the house</a></div>
           </article>
         </div>
       </section>
@@ -261,41 +351,18 @@
           <a class="own" href="#install">Make your own</a>
         </div>
       </section>
+      </div>
     </main>
     <footer>
       <div class="foot">
-        <div>
-          <span class="name">floorplan-3d</span>
-          <p>From a floor plan to a home you can walk through. Free and open source, under the MIT licence.</p>
-        </div>
-        <nav aria-labelledby="homes-links">
-          <h2 id="homes-links">Homes to try</h2>
-          <ul>
-            <li><a href="https://shoebtamboli.github.io/floorplan-3d/2bhk/">2 BHK</a></li>
-            <li><a href="https://shoebtamboli.github.io/floorplan-3d/3bhk/">3 BHK</a></li>
-            <li><a href="https://shoebtamboli.github.io/floorplan-3d/4bhk/">4 BHK</a></li>
-            <li><a href="https://shoebtamboli.github.io/floorplan-3d/house/">A house</a></li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="on-links">
-          <h2 id="on-links">On this page</h2>
-          <ul>
-            <li><a href="#inside">What you can do inside</a></li>
-            <li><a href="#install">Make your own</a></li>
-            <li><a href="#homes">Four homes</a></li>
-            <li><a href="#questions">Questions</a></li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="project-links">
-          <h2 id="project-links">Project</h2>
-          <ul>
-            <li><a href="https://github.com/Shoebtamboli/floorplan-3d">Code on GitHub</a></li>
-            <li><a href="https://github.com/Shoebtamboli/floorplan-3d/releases">What is new</a></li>
-            <li><a href="https://github.com/Shoebtamboli/floorplan-3d/issues">Report a problem</a></li>
-          </ul>
+        <p>Free and open source, under the MIT licence. Made with Blender and three.js. Plants, chair, wood, marble and cloth powered by <a href="https://polyhaven.com">Poly Haven</a>.</p>
+        <nav aria-label="Project">
+          <a href="https://github.com/Shoebtamboli/floorplan-3d">Code on GitHub</a>
+          <a href="https://github.com/Shoebtamboli/floorplan-3d/releases">What is new</a>
+          <a href="https://github.com/Shoebtamboli/floorplan-3d/issues">Report a problem</a>
         </nav>
       </div>
-      <p class="credits">Made with Blender and three.js. Plants, chair, wood, marble and cloth powered by <a href="https://polyhaven.com">Poly Haven</a>.</p>
+      <div class="name">floorplan-3d</div>
     </footer>
     <p id="told" role="status" class="unseen"></p>
     <script>
@@ -349,5 +416,7 @@
         update()
       }))
     </script>
+    <script src="film/story.js"></script>
+    <script src="film.js"></script>
   </body>
 </html>
