@@ -2,12 +2,13 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
-## Not published yet
+## 0.3.1 (2026-12-31)
 
 - **An example building:** `examples/tower`, three invented towers with a garden and a pool.
 - **Fixed:** a house did not open when all lamps of its terrace or balcony are furniture: the empty rooms got broken light
   numbers. Pack it again; no new light is needed.
 - **Fixed:** in a house the furniture came back when you emptied the rooms from the staircase or the terrace and walked in.
+  `web/rebuild.py` puts this into a page you already have.
 - **Fixed:** the phone test no longer depends on how fast the screen is.
 
 ## 0.3.0 (2026-12-31)
