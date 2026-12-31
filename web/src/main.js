@@ -145,11 +145,13 @@ function draw() {
 
 let hiddenRooms = [] // what was taken away
 let shownPart = null
+let wasEmpty = false
 /** part: 'stairs', 'terrace' (with the stairs behind its door) or null for all rooms. */
 function showOnly(part) {
-  if (part === shownPart) return
+  if (part === shownPart && state.isEmpty === wasEmpty) return
   shownPart = part
-  for (const thing of hiddenRooms) thing.visible = true
+  wasEmpty = state.isEmpty
+  for (const thing of hiddenRooms) thing.visible = !(state.isEmpty && thing.userData.isLoose) // emptied meanwhile
   hiddenRooms = []
   if (!part) return
   // the ceilings and the blocks around are switched by the view from above

@@ -50,16 +50,25 @@
   // without furniture
   let gone = 0
   if (FLAT.empty) {
-    const all = shown()
     const sofa = Object.values(pieces).flatMap(({ things }) => things).find(({ name }) => name === 'Sofa')
     flat.goTo(living)
+    runFrames(2)
+    const all = shown()
+    const wasShown = new Set(meshes.filter(({ visible }) => visible))
     if (sofa) check(!flat.isFree(sofa.at[0], sofa.at[1]), 'no sofa to begin with')
+    const terrace = Object.keys(types).find((room) => types[room] === 'terrace')
+    if (terrace) {
+      flat.goTo(terrace) // from here the rooms are not drawn; they must be empty all the same
+      runFrames(2)
+    }
     $('#emptyRooms').click()
     await becomes(true)
     runFrames(3)
+    flat.goTo(living)
+    runFrames(2)
     gone = all - shown()
     check(gone > 20, `only ${gone} things go`)
-    check(meshes.every(({ visible, userData }) => visible !== Boolean(userData.isLoose)), 'something is left, or a wall is gone')
+    check(meshes.every((mesh) => mesh.visible === (wasShown.has(mesh) && !mesh.userData.isLoose)), 'something is left, or a wall is gone')
     if (sofa) {
       check(flat.isFree(sofa.at[0], sofa.at[1]), 'the sofa still stops you')
       standAt(living, sofa.at[0], sofa.at[1])

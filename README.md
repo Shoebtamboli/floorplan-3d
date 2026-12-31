@@ -5,8 +5,8 @@
 Give your coding agent the floor plan of a flat or a whole house. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
-**[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK and a whole house in your browser, nothing to install.
-The live homes were made with an earlier version: measurements, finishes, empty rooms, the town outside and whole buildings came after that.
+**[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK and a whole house, and look around
+an example building, in your browser, nothing to install.
 
 ![Watch it build: the walls rise out of the plan, the rooms are furnished one after the other, and you land inside](docs/build.gif)
 

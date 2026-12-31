@@ -242,6 +242,8 @@ def pack_room(project, room, neighbours, mark=""):
     pictures.append(clean(day_code))
 
     used = own.sum(axis=2) > 1e-4  # the rest of the map lies between the surfaces
+    if not used.any():  # an empty room whose lamps went out with the furniture
+        used = (night + day).sum(axis=2) > 1e-4
     step = used.shape[0] // MAP_SIZE, used.shape[1] // MAP_SIZE
     used_small = used[:: step[0], :: step[1]]
 
@@ -286,6 +288,8 @@ def even_out(light):
     filled = fill_gaps(light, light.sum(axis=2) > 1e-5)
     stops = np.log2(filled + 3e-3).astype(np.float32)
     low, high = stops.min(), stops.max()
+    if high == low:
+        return filled
 
     def as_bytes(values):
         return ((values - low) / (high - low) * 255).clip(0, 255).astype(np.uint8)
