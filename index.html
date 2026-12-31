@@ -76,6 +76,11 @@
       .clips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px; margin-top: 32px; }
       .clips video { width: 100%; height: auto; aspect-ratio: 16 / 9; display: block; border-radius: 10px; margin-bottom: 16px; }
       .clips p { margin-top: 4px; }
+      .clips img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; display: block; border-radius: 10px; margin-bottom: 16px; }
+      .clips + .clips { margin-top: 44px; }
+      /* the building */
+      .wide { width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; display: block; border-radius: 10px; margin-top: 32px; }
+      #building .two { margin-top: 28px; }
       /* the four homes */
       .home .compare { grid-column: 1 / -1; aspect-ratio: 16 / 9; margin: 0 0 20px; }
       .homelist { display: grid; grid-template-columns: 1fr 1fr; gap: 64px 40px; margin-top: 40px; }
@@ -240,6 +245,14 @@
           <div><video src="clips/sun.mp4" poster="clips/sun.jpg" width="720" height="404" muted loop playsinline preload="none" aria-label="Evening light on a balcony turns into dusk"></video>
             <h3>See where the sun falls</h3><p>Drag the clock. It follows your city, your direction and any day of the year.</p></div>
         </div>
+        <div class="clips">
+          <div><img loading="lazy" src="img/measure.webp" width="1280" height="720" alt="A sofa with its length, depth and height beside it, and a card with the size of the living room">
+            <h3>Measure</h3><p>How large each room is, how much floor the furniture leaves free, and the size of every piece.</p></div>
+          <div><img loading="lazy" src="img/finishes.webp" width="1280" height="720" alt="The kitchen with oak cabinets and a black counter, and a card with other colours">
+            <h3>Try other finishes</h3><p>Three choices each for the kitchen cabinets, the kitchen counter and the floor.</p></div>
+          <div><img loading="lazy" src="img/empty.webp" width="1280" height="720" alt="The living room without any furniture">
+            <h3>Empty the rooms</h3><p>One press takes the furniture out. What is built in stays.</p></div>
+        </div>
       </section>
       <section id="install" class="two">
         <div>
@@ -256,7 +269,7 @@
             <li><b>A coding agent</b> such as Claude Code or Codex. The skill is free; your agent may cost money.</li>
             <li><b>Blender 5 or newer, Node 22 or newer, Python 3</b>, and Chrome for the tests. All free.</li>
             <li><b>About 180 MB</b> of extra downloads the first time. Your agent asks before it fetches them.</li>
-            <li><b>Some patience.</b> The light of a flat takes 15 to 20 minutes on an Apple M3, more on a slower computer.</li>
+            <li><b>Some patience.</b> The light of a flat takes 15 to 20 minutes on an Apple M3, and about 8 more for the empty rooms of a 2 BHK. A slower computer takes longer.</li>
             <li><b>A Mac with Apple silicon</b> is what it was tested on. Linux with a graphics card should work but has not been tried. On Windows, try WSL.</li>
           </ul>
         </div>
@@ -323,6 +336,17 @@
           </article>
         </div>
       </section>
+      <section id="building">
+        <h2>And a whole building</h2>
+        <img loading="lazy" class="wide" src="img/tower.webp" width="1600" height="800" alt="Three towers at sunset, with planted balconies and a road in front">
+        <div class="two">
+          <p class="lead">Three invented towers with a garden and a pool, by day, at sunset and at night. Point at a floor, or tap it on a phone, and it lights up.</p>
+          <div>
+            <p>Your agent draws a building with you from pictures and a site plan. If you also have the plan of a flat in it, a click on a floor takes you inside, with the view from that height. The towers here have no flat to walk into.</p>
+            <div class="buttons"><a class="walk" href="https://shoebtamboli.github.io/floorplan-3d/tower/">Look at the building</a></div>
+          </div>
+        </div>
+      </section>
       <section>
         <h2>What people could use it for</h2>
         <div class="clips">
@@ -336,10 +360,11 @@
         <div class="faq">
           <details><summary>Can I use a photo of my plan?</summary><p>Yes: a picture, a PDF, a brochure page or just the room sizes. It works best when the room sizes are printed on the plan. Without them, every size is an estimate.</p></details>
           <details><summary>How exact is it?</summary><p>The agent draws the plan back to you first, so you can compare it with your own before anything is built. Everything after that depends on those sizes. It is a way to see your home, not a drawing to build from.</p></details>
-          <details><summary>How long does it take, and what does it cost?</summary><p>The skill and the programs it needs are free, but your coding agent may cost money. Calculating the light takes 15 to 20 minutes for a flat on an Apple M3. Reading the plan and choosing changes with you comes on top.</p></details>
+          <details><summary>How long does it take, and what does it cost?</summary><p>The skill and the programs it needs are free, but your coding agent may cost money. Calculating the light takes 15 to 20 minutes for a flat on an Apple M3, and about 8 more for the empty rooms of a 2 BHK. Reading the plan and choosing changes with you comes on top.</p></details>
           <details><summary>Is my plan uploaded?</summary><p>The skill itself uploads nothing: your home is built on your own computer. But your coding agent reads the plan, and most agents send what they read to the company behind them, such as Anthropic or OpenAI. Check your agent's privacy settings if that matters to you.</p></details>
-          <details><summary>Does it work on a phone?</summary><p>The finished page has a joystick for phones. It was tested in a phone-sized window. The homes on this page are 13 to 29 MB, so open them on Wi-Fi.</p></details>
+          <details><summary>Does it work on a phone?</summary><p>The finished page has a joystick for phones. It was tested in a phone-sized window. The homes on this page are 9 to 17 MB, so open them on Wi-Fi.</p></details>
           <details><summary>Can it do several floors?</summary><p>Yes, with a staircase you climb, a lift, a terrace and the house from outside. It builds one kind of staircase, and you go floor by floor with your agent, not in one prompt.</p></details>
+          <details><summary>Can it do a whole building?</summary><p>From outside, yes: one tower, or a row of them. Fronts have to be straight, and it takes several rounds with your agent. What your pictures do not show, such as the back or the heights, is an estimate. Ask the makers of a real building before you publish it.</p></details>
           <details><summary>Can I change the furniture?</summary><p>Yes. The agent shows you quick pictures before it calculates the light, so you can say what to change. There is one style to start from, warm contemporary Indian, and you can ask for other colours and furniture.</p></details>
           <details><summary>What can it not do?</summary><p>Walls that are slanted or curved, and sloped ceilings. The view outside the windows is invented. The layout is sound, but it is not the work of an interior designer: expect to adjust a room or two.</p></details>
         </div>
