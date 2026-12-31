@@ -2,6 +2,10 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
+## Not published yet
+
+- **An example building:** `examples/tower`, three invented towers with a garden and a pool.
+
 ## 0.3.0 (2026-12-31)
 
 - **Measurements:** a button shows how large the room is, in metres and feet, how much floor the furniture takes and how

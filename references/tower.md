@@ -20,6 +20,8 @@ the keyboard and a row of numbers. A floor can lead into a flat, with the view f
 
 ## tower.py
 
+`examples/tower` is a whole one, invented: three towers with a garden and a pool. Below is the smallest.
+
 One project folder with a `tower.py`. x runs along the front from the middle, y away from the road (the front is
 negative), z up from the street. Everything is made twice, left and right, unless `both=False`.
 
