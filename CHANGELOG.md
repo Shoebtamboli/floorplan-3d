@@ -2,7 +2,7 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
-## Not published yet
+## 0.3.0 (2026-12-31)
 
 - **Measurements:** a button shows how large the room is, in metres and feet, how much floor the furniture takes and how
   much is left. Click a sofa, a bed or a table, or its name in the list, for its size. It works from above and on a phone.
