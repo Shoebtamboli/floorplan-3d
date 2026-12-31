@@ -4,11 +4,12 @@ import math
 
 from flat.boxes import DIRECTION, footprint, plan_box, point_at, wall_box
 from flat.furniture.arranged import console, corner_plant, drapes
-from flat.furniture.decor import books, picture, stems, vase
-from flat.furniture.extras import bowl, floor_lamp
+from flat.furniture.decor import books, picture, plant, stems, vase
+from flat.furniture.extras import bowl, floor_lamp, tray
 from flat.furniture.media import television
-from flat.furniture.seating import lounge_chair, sofa
+from flat.furniture.seating import blanket, lounge_chair, sofa
 from flat.lighting import add_light, glow, soffit
+from flat.pieces import piece
 from flat.placing import (
     FOCUS,
     OPPOSITE,
@@ -46,6 +47,7 @@ def living(room):
     middle = place_coffee_tables(room, seat)
     place_lounge_chairs(room, at, face, length, middle)
     place_floor_lamp(room, at, face, length)
+    place_plant(room, at, face, length)
     corner_plant(room)
     place = find_place(room, 0.34, 1.20, front=0.8, score=lambda p, f, run, t: -abs(door_dist(room, p) - 1.5))
     if place:
@@ -200,6 +202,8 @@ def place_television_wall(room, at, face, length):
     stems(x, y, 0.74, 6, 0.36, "olive")
     x, y = point_at(at, face, 0.22, length / 2 - 0.20)
     books(x, y, 0.485, ("ochre", "char"))
+    if length > 1.9:
+        plant("potted_plant_04", *point_at(at, face, 0.20, length / 2 - 0.50), 0.30, 0.485)
 
 
 def place_sofa(room, at, face, length):
@@ -209,6 +213,7 @@ def place_sofa(room, at, face, length):
         (length * 0.35, 0.46, "terra", -0.10),
     ]
     sofa(away_from_wall(at, face, 0.03), face, length, 0.92, "cream", cushions)
+    blanket(away_from_wall(at, face, 0.03), face, length, 1)
     left, right = solid_reach(room, at, face)
     if right - left > 1.7:
         picture(at, face, 1.50, 0.95, 1.62, "pic1")
@@ -222,21 +227,30 @@ def place_coffee_tables(room, seat):
 
     radius = min(0.40, gap * 0.24)
     x, y = point_at(at, face, middle, -0.12)
-    disc("coffee", x, y, radius, 0.29, 0.335, "trav", 0.014)
-    lathe("coffee", x, y, [(radius * 0.42, 0.0), (radius * 0.42, 0.29)], "trav")
-    books(x - 0.06, y - 0.06, 0.335, ("terra", "linen", "olive"))
-    vase(x + radius * 0.45, y + radius * 0.3, 0.335, 0.15, "chalk", 2)
+    with piece("Coffee table"):
+        disc("coffee", x, y, radius, 0.29, 0.335, "trav", 0.014)
+        lathe("coffee", x, y, [(radius * 0.42, 0.0), (radius * 0.42, 0.29)], "trav")
+    if radius > 0.34:
+        books(x - 0.15, y - 0.12, 0.335, ("terra", "linen", "olive"))
+        tray(x + 0.03, y + 0.20, 0.335)
+        vase(x + 0.20, y - 0.09, 0.335, 0.17, "chalk", 1)
+        stems(x + 0.20, y - 0.09, 0.47, 8, 0.20, "ochre", 0.10)
+    else:
+        books(x - 0.06, y - 0.06, 0.335, ("terra", "linen", "olive"))
+        vase(x + radius * 0.45, y + radius * 0.3, 0.335, 0.15, "chalk", 2)
     reserve(room, (x - radius, y - radius, x + radius, y + radius))
 
     if gap > 1.5:
         x, y = point_at(at, face, middle - 0.10, 0.62)
-        disc("coffee", x, y, 0.25, 0.40, 0.425, "walnut", 0.010)
-        lathe("coffee", x, y, [(0.13, 0.0), (0.045, 0.10), (0.045, 0.40)], "walnut")
+        with piece("Small table"):
+            disc("coffee", x, y, 0.25, 0.40, 0.425, "walnut", 0.010)
+            lathe("coffee", x, y, [(0.13, 0.0), (0.045, 0.10), (0.045, 0.40)], "walnut")
         bowl(x, y, 0.425)
         reserve(room, (x - 0.25, y - 0.25, x + 0.25, y + 0.25))
 
     rug = footprint(at, face, 0.36, distance - 0.62, -length / 2 - 0.05, length / 2 + 0.05)
-    plan_box("rug", *inset_in_room(room, rug, 0.05), 0.004, 0.020, "rugc")
+    with piece("Rug"):
+        plan_box("rug", *inset_in_room(room, rug, 0.05), 0.004, 0.020, "rugc")
     return middle
 
 
@@ -261,6 +275,18 @@ def place_lounge_chairs(room, at, face, length, middle):
                 reserve(room, rect)
                 placed += 1
                 break
+
+
+def place_plant(room, at, face, length):
+    """A tall plant at the free end of the sofa."""
+    for along in (-length / 2 - 0.29, length / 2 + 0.29):
+        x, y = point_at(at, face, 0.25, along)
+        rect = (x - 0.19, y - 0.19, x + 0.19, y + 0.19)
+        if fits(room, rect):
+            with piece("Plant"):
+                plant("potted_plant_01", x, y, 1.45)
+            reserve(room, rect)
+            return
 
 
 def place_floor_lamp(room, at, face, length):

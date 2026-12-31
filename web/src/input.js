@@ -5,6 +5,7 @@ import { isBuilding } from './build.js'
 import { floorAt, isBelow } from './floors.js'
 import { reflectionTarget } from './floor-reflection.js'
 import { fitHouse } from './house/house.js'
+import { isMeasuring, measureAt, measureRoom, pieceAt } from './measure.js'
 import { openOrShut } from './movables.js'
 import { flipSwitch } from './panel.js'
 import { $, camera, ceilings, clickable, plan, redraw, renderer, state } from './setup.js'
@@ -17,13 +18,19 @@ const hideHint = () => $('#hint').classList.add('gone')
 
 // ---------------------------------------------------------------- what is under the pointer
 
+/** What was taken away cannot be clicked. */
+const firstHit = () =>
+  raycaster.intersectObjects(
+    clickable.filter((mesh) => mesh.visible && (state.mode === 'walk' || !ceilings.includes(mesh))),
+    false,
+  )[0]
+
 function hitAt(event) {
   const box = canvas.getBoundingClientRect()
   const x = ((event.clientX - box.left) / box.width) * 2 - 1
   const y = 1 - ((event.clientY - box.top) / box.height) * 2
   raycaster.setFromCamera(new THREE.Vector2(x, y), camera)
-  const targets = clickable.filter((mesh) => state.mode === 'walk' || !ceilings.includes(mesh))
-  return raycaster.intersectObjects(targets, false)[0]
+  return firstHit()
 }
 
 /** The room whose lamps a click switches: on its switch, or on a lamp itself. */
@@ -64,7 +71,8 @@ canvas.addEventListener('pointermove', (event) => {
   if (event.pointerId === drag?.id) lookAround(event)
   else if (!drag && event.pointerType === 'mouse' && state.mode === 'walk') {
     const hit = hitAt(event)
-    canvas.style.cursor = roomToSwitch(hit) || clickActionOf(hit) ? 'pointer' : 'grab'
+    const isPiece = isMeasuring() && hit && pieceAt(hit.point)
+    canvas.style.cursor = isPiece || roomToSwitch(hit) || clickActionOf(hit) ? 'pointer' : 'grab'
   }
 })
 
@@ -92,7 +100,7 @@ function endDrag(event) {
   const isClick = event.type === 'pointerup' && distance <= 6 && performance.now() - startedAt <= 500
   if (!isClick || state.mode === 'outside' || isBuilding()) return
   const hit = hitAt(event) || groundAhead()
-  if (!hit) return
+  if (!hit || (isMeasuring() && measureAt(hit.point))) return
   if (state.mode === 'top') clickFromAbove(hit)
   else clickInside(hit)
 }
@@ -101,7 +109,9 @@ canvas.addEventListener('pointercancel', endDrag)
 
 function clickFromAbove(hit) {
   const room = roomAt(hit.point.x, hit.point.z, state.shownFloor.level)
-  if (room) goTo(room)
+  if (!room) return
+  if (isMeasuring()) measureRoom(room)
+  else goTo(room)
 }
 
 function clickInside(hit) {
@@ -143,7 +153,7 @@ addEventListener('blur', () => pressedKeys.clear())
 /** E: whatever you look at, else the door beside you. */
 function useWhatIsAhead() {
   raycaster.setFromCamera(new THREE.Vector2(0, 0), camera)
-  const onClick = clickActionOf(raycaster.intersectObjects(clickable, false)[0])
+  const onClick = clickActionOf(firstHit())
   if (onClick) onClick()
   else useNearestDoor()
 }

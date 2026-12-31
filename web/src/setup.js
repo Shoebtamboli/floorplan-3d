@@ -9,13 +9,28 @@ export const $ = (selector) => document.querySelector(selector)
 
 // ---------------------------------------------------------------- the flat
 
-export const packed = window.FLAT // light maps, textures and the model; see pack.py
+/** What write_page.py put into the page as text, in pieces. */
+export function readPieces(name) {
+  const pieces = [...document.querySelectorAll(`script.${name}`)]
+  const text = pieces.map((piece) => piece.textContent).join('')
+  for (const piece of pieces) piece.remove() // megabytes
+  return JSON.parse(text)
+}
+export const packed = (window.FLAT = readPieces('data')) // light maps, textures and the model; see pack.py
 export const plan = packed.scene // rooms, doors, switches...; see engine/export.py
 export const ROOMS = Object.keys(plan.rooms)
 // A flat has one floor. In a house pack.py puts several into one plan; heights count from the first.
-export const floors = plan.floors || [{ level: 0, rooms: ROOMS, col: plan.col }]
+export const floors = plan.floors || [{ level: 0, rooms: ROOMS, col: plan.col, loose: plan.loose }]
+for (const floor of floors) floor.built = floor.col.filter((_, i) => !floor.loose?.includes(i)) // without furniture
 export const floorOf = Object.fromEntries(floors.flatMap((floor) => floor.rooms.map((room) => [room, floor])))
 Object.assign(PLACE, plan.place)
+
+// Is it a flat in a tower? Then pack.py brings the tower's plot, and the address says which floor: ?floor=6&hour=17.5
+const asked = new URLSearchParams(location.search)
+export const isVisit = Boolean(packed.around) && asked.has('floor') && window.parent !== window
+export const floorInTower = packed.around && (packed.around.levels.find(({ number }) => number === Number(asked.get('floor'))) || packed.around.levels[4])
+export const towerOfFlat = packed.around && (packed.around.row[Number(asked.get('tower') || Math.floor(packed.around.row.length / 2))] || packed.around.row[0])
+export const hourAsked = isVisit && asked.has('hour') ? Number(asked.get('hour')) : null
 
 const [left, top, right, bottom] = plan.box
 export const CENTER_X = (left + right) / 2
@@ -44,6 +59,8 @@ export const state = {
   wasDark: null,
   sinceShadows: 0,
   framesToDraw: 3,
+  isEmpty: false, // without furniture, see finishes.js
+  look: '', // changes with every finish
   shownFloor: floors[0], // in the list of rooms and in the view from above
 }
 
@@ -61,8 +78,11 @@ renderer.shadowMap.type = THREE.PCFShadowMap
 renderer.shadowMap.autoUpdate = false
 
 export const scene = new THREE.Scene()
-export const camera = new THREE.PerspectiveCamera(64, 1, 0.04, 900)
+export const camera = new THREE.PerspectiveCamera(64, 1, 0.04, 1500)
 camera.rotation.order = 'YXZ'
+export const walkingLens = () => (innerWidth < innerHeight ? 72 : 56) // degrees, from top to bottom
+
+export const PAPER = new THREE.Color('#f3ede2') // as in plan-drawing.js
 
 // From above you look into one floor: what rises higher (the staircase) is cut off. Always one plane, so the shaders stay.
 export const cutOff = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4)
@@ -101,7 +121,7 @@ const reach = Math.hypot(HALF_WIDTH, HALF_DEPTH, (highest - lowest) / 2) + 1.1
 
 export const sun = new THREE.DirectionalLight(0xffffff, 0)
 sun.castShadow = true
-sun.shadow.mapSize.set(4096, 4096)
+sun.shadow.mapSize.setScalar(matchMedia('(pointer: coarse)').matches ? 2048 : 4096) // a phone has less memory
 sun.shadow.bias = -0.0005
 sun.shadow.normalBias = 0.012
 sun.shadow.radius = 2

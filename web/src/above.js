@@ -22,6 +22,7 @@ import {
   renderer,
   state,
   surroundingBlocks,
+  walkingLens,
 } from './setup.js'
 import { goTo } from './walk.js'
 
@@ -62,12 +63,13 @@ const winds = ['North', 'East', 'South', 'West'].map((name, i) => {
 const screenPoint = new THREE.Vector3()
 
 /** Move a label to where a point of the flat is on the screen, at least margin pixels from the sides. */
-function pinLabel(label, x, height, y, margin = -Infinity) {
+export function pinLabel(label, x, height, y, margin = -Infinity) {
   screenPoint.set(x, height, y).project(camera)
   const across = ((screenPoint.x + 1) / 2) * innerWidth
   const down = ((1 - screenPoint.y) / 2) * innerHeight
   const kept = Math.min(innerWidth - margin, Math.max(margin, across))
   label.style.transform = `translate(-50%,-50%) translate(${kept}px,${down}px)`
+  return { across, down }
 }
 
 export function placeLabels() {
@@ -94,7 +96,7 @@ const hasSidePanels = () => innerWidth > 720 && innerHeight > 560
 
 /** The part of the picture to show: from above, the flat sits between the clock and the list of rooms. */
 export function frameCamera() {
-  if (state.mode === 'walk') camera.fov = innerWidth < innerHeight ? 78 : 64
+  if (state.mode === 'walk') camera.fov = walkingLens()
   if (state.mode === 'top' && hasSidePanels())
     camera.setViewOffset(innerWidth, innerHeight, -30, 0, innerWidth, innerHeight)
   else camera.clearViewOffset()

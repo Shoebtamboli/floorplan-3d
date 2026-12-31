@@ -3,6 +3,7 @@
 from flat.boxes import footprint, point_at, wall_box
 from flat.furniture.decor import books, picture, plant, reading_lamp, rod, vase
 from flat.furniture.seating import dining_chair
+from flat.pieces import piece
 from flat.placing import OPPOSITE, cell_at, door_dist, is_free, reserve, within
 from flat.project import OPENINGS, ROOMS, is_open_air, opening_heights, sides
 from flat.shapes import drape
@@ -65,15 +66,17 @@ def corner_plant(room, m="potted_plant_01", h=1.5, r=0.27):
                 ):
                     best = (door_dist(room, p), p, q)
     if best:
-        plant(m, *best[1], h)
+        with piece("Plant"):
+            plant(m, *best[1], h)
         reserve(room, best[2])
     return best
 
 
 def console(room, at, face, w, pic_, pw=0.74, ph=1.0):
-    wall_box("console", at, face, 0.02, 0.32, -w / 2, w / 2, 0.70, 0.74, "walnut", bevel=0.004)
-    for s in (-w / 2 + 0.04, w / 2 - 0.04):
-        wall_box("console", at, face, 0.04, 0.30, s - 0.02, s + 0.02, 0, 0.70, "walnut", bevel=0.003)
+    with piece("Console table"):
+        wall_box("console", at, face, 0.02, 0.32, -w / 2, w / 2, 0.70, 0.74, "walnut", bevel=0.004)
+        for s in (-w / 2 + 0.04, w / 2 - 0.04):
+            wall_box("console", at, face, 0.04, 0.30, s - 0.02, s + 0.02, 0, 0.70, "walnut", bevel=0.003)
     picture(at, face, min(pw, w - 0.1), ph, 1.55, pic_, "walnut")
     vase(*point_at(at, face, 0.17, w * 0.3), 0.74, 0.26, "chalk", 1)
     books(*point_at(at, face, 0.17, -w * 0.27), 0.74, ("olive", "flax", "terra"))
@@ -81,11 +84,12 @@ def console(room, at, face, w, pic_, pw=0.74, ph=1.0):
 
 
 def desk(room, at, face, w=1.1, pic_="pic8"):
-    wall_box("desk", at, face, 0, 0.50, -w / 2, w / 2, 0.72, 0.755, "walnut")
-    for s in (-w / 2, w / 2 - 0.03):
-        wall_box("desk_side", at, face, 0, 0.48, s, s + 0.03, 0, 0.72, "walnut")
-    wall_box("laptop", at, face, 0.16, 0.38, -0.16, 0.16, 0.755, 0.768, "steel", bevel=0.003)
-    wall_box("laptop", at, face, 0.155, 0.165, -0.16, 0.16, 0.765, 0.975, "black", bevel=0.003)
+    with piece("Desk"):
+        wall_box("desk", at, face, 0, 0.50, -w / 2, w / 2, 0.72, 0.755, "walnut")
+        for s in (-w / 2, w / 2 - 0.03):
+            wall_box("desk_side", at, face, 0, 0.48, s, s + 0.03, 0, 0.72, "walnut")
+        wall_box("laptop", at, face, 0.16, 0.38, -0.16, 0.16, 0.755, 0.768, "steel", bevel=0.003)
+        wall_box("laptop", at, face, 0.155, 0.165, -0.16, 0.16, 0.765, 0.975, "black", bevel=0.003)
     reading_lamp(room, *point_at(at, face, 0.20, w / 2 - 0.16), 0.755, "clayp", 5, 0.16, 0.10)
     dining_chair(*point_at(at, face, 0.62, 0), OPPOSITE[face], "mush")
     picture(at, face, 0.70, 0.50, 1.55, pic_, "walnut", 0.03)

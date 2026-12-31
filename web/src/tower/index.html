@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Tower</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --ink: #f4efe6;
+        --dim: #c4beb3;
+        --glass: rgba(18, 20, 26, 0.82);
+        --line: rgba(255, 255, 255, 0.13);
+        --lamp: #ffc27a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0b0d12;
+        color: var(--ink);
+        font:
+          15px/1.4 system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+      #view {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      header {
+        position: fixed;
+        top: calc(18px + env(safe-area-inset-top));
+        left: calc(22px + env(safe-area-inset-left));
+        text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55);
+        pointer-events: none;
+      }
+      h1 {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      header p {
+        margin: 2px 0 0;
+      }
+      .group {
+        position: fixed;
+        display: flex;
+        gap: 4px;
+        padding: 4px;
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      button {
+        min-width: 44px;
+        min-height: 40px;
+        padding: 0 13px;
+        border: 0;
+        border-radius: 10px;
+        background: none;
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      button[aria-pressed='true'] {
+        background: var(--lamp);
+        color: #15130f;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--lamp);
+        outline-offset: 2px;
+      }
+      #times {
+        left: calc(22px + env(safe-area-inset-left));
+        bottom: calc(20px + env(safe-area-inset-bottom));
+      }
+      #views {
+        left: 50%;
+        bottom: calc(20px + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+      }
+      #towers {
+        top: calc(14px + env(safe-area-inset-top));
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      #towers[hidden] {
+        display: none;
+      }
+      #floors {
+        top: 50%;
+        right: calc(14px + env(safe-area-inset-right));
+        transform: translateY(-50%);
+        flex-direction: column;
+        gap: 1px;
+      }
+      #floors button {
+        padding: 0;
+        min-height: 38px;
+        font-variant-numeric: tabular-nums;
+      }
+      #card {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 236px;
+        padding: 13px 16px 14px;
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.16s;
+        pointer-events: none;
+      }
+      #card::before {
+        content: '';
+        position: absolute;
+        top: 26px;
+        right: 100%;
+        width: 40px;
+        height: 1px;
+        background: var(--lamp);
+      }
+      .pointing #card {
+        opacity: 1;
+        visibility: visible;
+      }
+      h2 {
+        margin: 0 0 6px;
+        font-size: 21px;
+        font-weight: 600;
+        color: var(--lamp);
+      }
+      #card ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      #card li + li {
+        margin-top: 2px;
+      }
+      #card li:last-child {
+        color: var(--dim);
+      }
+      #card .close {
+        display: none;
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-height: 44px;
+      }
+      #bar {
+        display: none;
+        margin: 10px 0 0;
+      }
+      #bar i,
+      #load i {
+        display: block;
+        height: 3px;
+        border-radius: 2px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      #bar i {
+        margin-top: 8px;
+      }
+      #bar b,
+      #load b {
+        display: block;
+        height: 100%;
+        background: var(--lamp);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.3s;
+      }
+      /* the flat lies behind this page until you are there */
+      iframe {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+      }
+      #view {
+        position: relative;
+        transition: opacity 0.75s;
+      }
+      .visiting #bar,
+      .visiting #card .close {
+        display: block;
+      }
+      .visiting #card {
+        pointer-events: auto;
+      }
+      :is(#towers, #floors, #times, #views, #note, header) {
+        transition: opacity 0.3s;
+      }
+      .visiting :is(#towers, #floors, #times, #views, #note, header) {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .inside :is(#view, #card) {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #note {
+        position: fixed;
+        right: calc(16px + env(safe-area-inset-right));
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        margin: 0;
+        font-size: 12px;
+        text-shadow: 0 1px 8px #000;
+        pointer-events: none;
+      }
+      #load {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #0b0d12;
+        color: var(--dim);
+        padding: 24px;
+        text-align: center;
+        transition: opacity 0.5s;
+      }
+      #load i {
+        width: 180px;
+        margin: 14px auto 0;
+      }
+      .ready #load {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .finger {
+        display: none;
+      }
+      @media (pointer: coarse) {
+        .finger {
+          display: block;
+        }
+        .mouse {
+          display: none;
+        }
+      }
+      @media (max-width: 1360px) {
+        #note {
+          bottom: calc(76px + env(safe-area-inset-bottom));
+        }
+      }
+      @media (max-width: 900px) {
+        #views {
+          left: auto;
+          right: calc(14px + env(safe-area-inset-right));
+          transform: none;
+        }
+      }
+      @media (max-width: 719px) {
+        h1 {
+          font-size: 20px;
+        }
+        #towers {
+          top: calc(78px + env(safe-area-inset-top));
+          left: 12px;
+          right: 12px;
+          transform: none;
+        }
+        #towers button {
+          flex: 1;
+          min-width: 0;
+          min-height: 44px;
+          padding: 0;
+        }
+        #views button {
+          font-size: 14px;
+          line-height: 1.15;
+        }
+        #views {
+          left: 12px;
+          right: 12px;
+          bottom: calc(12px + env(safe-area-inset-bottom));
+          justify-content: space-between;
+        }
+        #views button {
+          flex: 1;
+          padding: 0 4px;
+        }
+        #times {
+          left: 12px;
+          bottom: calc(68px + env(safe-area-inset-bottom));
+        }
+        #floors {
+          right: 10px;
+        }
+        #note {
+          left: 16px;
+          right: auto;
+          bottom: calc(122px + env(safe-area-inset-bottom));
+        }
+        #card {
+          top: auto;
+          bottom: calc(124px + env(safe-area-inset-bottom));
+          left: 12px;
+          width: 250px;
+          pointer-events: auto;
+        }
+        #card::before,
+        .pointing #note {
+          display: none;
+        }
+        #card .close {
+          display: block;
+        }
+      }
+      @media (max-height: 600px) {
+        #floors button {
+          min-height: calc((100vh - 40px) / 11);
+          line-height: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="view" aria-label="3D view of the building"></canvas>
+    <header>
+      <h1></h1>
+      <p class="mouse">Point at a floor. Drag to turn.</p>
+      <p class="finger">Tap a floor. Drag to turn.</p>
+    </header>
+    <section id="card" aria-live="polite">
+      <h2></h2>
+      <ul></ul>
+      <p id="bar">Opening the flat…<i><b></b></i></p>
+      <button class="close" aria-label="Close">×</button>
+    </section>
+    <nav id="towers" class="group" aria-label="Towers"></nav>
+    <nav id="floors" class="group" aria-label="Floors"></nav>
+    <div id="times" class="group" role="group" aria-label="Time of day"></div>
+    <div id="views" class="group" role="group" aria-label="Views"></div>
+    <p id="note">Artist's impression. Heights, back and surroundings are estimated.</p>
+    <div id="load" role="status">
+      <div>
+        <p>Loading the building…</p>
+        <i><b></b></i>
+      </div>
+    </div>
+    <script>
+      let arrived = 0
+      const watch = setInterval(() => {
+        const before = arrived
+        arrived = document.querySelectorAll('script.data').length
+        if (arrived < before) return clearInterval(watch)
+        document.querySelector('#load b')?.style.setProperty('transform', `scaleX(${arrived / /*COUNT*/})`)
+      }, 100)
+      addEventListener('error', () => {
+        if (document.body.classList.contains('ready')) return
+        document.querySelector('#load').textContent =
+          'This browser cannot show 3D right now. Restart it, or open the page in Chrome, Safari or Edge.'
+      })
+    </script>
+    <!--DATA-->
+    <script>
+      /*APP*/
+    </script>
+    <!--LATER-->
+  </body>
+</html>

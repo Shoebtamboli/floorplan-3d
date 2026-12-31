@@ -2,9 +2,10 @@
 //
 // Heights are metres above this floor. A flat has one floor and none of this matters.
 import { lift, liftBlocks } from './lift-place.js'
-import { floors, packed, plan } from './setup.js'
+import { floors, packed, plan, state } from './setup.js'
 
 const STEP_UP = 0.45 // more than this is a wall or a fall, not a step
+const HEADROOM = 2.2 // under a step lower than this you cannot walk
 const { stairs } = plan
 const ground = packed.house?.ground // { level, floor: { rect, level }, blocks, walls }
 
@@ -18,6 +19,12 @@ const shaft = stairs && [
   Math.max(stairs.y[0], stairs.y[3]),
 ]
 export const inStairs = (x, y) => Boolean(stairs) && within(shaft, x, y)
+
+// a second, smaller staircase that belongs to one home: { room, rect, steps: [[corners], height], guards: [[rect], from, to] }
+const inner = packed.house?.innerStairs
+const innerTop = inner?.steps.at(-1)[1] + 1 // higher up other rooms lie over them
+/** The room with the inside stairs, if this spot is in it. */
+export const inInnerStairs = (x, y, z) => (inner && z > -1 && z < innerTop && within(inner.rect, x, y) ? inner.room : null)
 
 export const isBelow = (z) => Boolean(stairs) && z < -1.5
 
@@ -63,11 +70,26 @@ function stairHeights(x, y) {
   return heights
 }
 
+const isOnStep = (corners, x, y) => {
+  const turns = corners.map(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % corners.length]
+    return (bx - ax) * (y - ay) - (by - ay) * (x - ax)
+  })
+  return turns.every((turn) => turn >= -1e-9) || turns.every((turn) => turn <= 1e-9)
+}
+
+/** The steps here, and the floor below them where you can stand upright. */
+function innerHeights(x, y) {
+  const steps = inner.steps.filter(([corners]) => isOnStep(corners, x, y)).map(([, height]) => height)
+  return steps.some((height) => height < HEADROOM) ? steps : [0, ...steps]
+}
+
 /** The floor under a spot for somebody at height z, or null if there is none within a step. */
 export function floorAt(x, y, z) {
   if (!stairs) return 0
   let heights = floors.map(({ level }) => level)
   if (inStairs(x, y)) heights = stairHeights(x, y)
+  else if (inInnerStairs(x, y, z)) heights = innerHeights(x, y)
   else if (ground) heights.push(within(ground.floor.rect, x, y) ? ground.floor.level : ground.level)
   let best = null
   for (const height of heights)
@@ -92,11 +114,16 @@ const well = stairs && [
 ]
 const wellAt = (z) => (lift ? liftBlocks(z) : [well])
 
+const guardsAt = (z) => (inner ? inner.guards.filter(([, from, to]) => z >= from && z <= to).map(([rect]) => rect) : [])
+
+const solid = (floor) => (state.isEmpty ? floor.built : floor.col)
+
 export function blocksAt(z) {
-  if (!stairs) return floors[0].col
+  if (!stairs) return solid(floors[0])
   if (isBelow(z)) return [...(ground?.blocks ?? around), ...wellAt(z)]
   if (z > floors.at(-1).level + 1.8) return [...around, ...wellAt(z)] // on the way up to the terrace
-  return lift ? [...floorNear(z).col, ...wellAt(z)] : floorNear(z).col
+  const blocks = inner ? [...solid(floorNear(z)), ...guardsAt(z)] : solid(floorNear(z))
+  return lift ? [...blocks, ...wellAt(z)] : blocks
 }
 
 /** Slanted walls and shut gates on the ground: [from x, y, to x, y]. */

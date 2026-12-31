@@ -10,6 +10,7 @@ from flat.furniture.decor import globe, picture, reading_lamp, stems, vase
 from flat.furniture.extras import sideboard
 from flat.furniture.seating import dining_chair
 from flat.materials import MATERIALS
+from flat.pieces import piece
 from flat.placing import (
     FOCUS,
     find_place,
@@ -96,6 +97,7 @@ def table_box(name, table, half_length, half_width, z0, z1, material):
     plan_box(name, x - dx, y - dy, x + dx, y + dy, z0, z1, material, bevel=0)
 
 
+@piece("Dining table")
 def place_table(table):
     size = (table["length"], table["width"])
     disc(

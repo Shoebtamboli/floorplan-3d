@@ -16,6 +16,7 @@ from flat.cameras import aim, new_camera, views
 from flat.joinery import build_joinery
 from flat.lighting import SPOTS, auto_spots, downlights, lamps_below, night_fill, switch
 from flat.outside import build_outside
+from flat.pieces import loose
 from flat.placing import report
 from flat.project import CEILING_PARTS, OPTIONS, PROJECT, ROOMS, SHOTS, scene
 from flat.rooms import furnish
@@ -39,7 +40,8 @@ def build_flat():
     build_shell()
     build_joinery()
     build_stairs()
-    furnish_flat()
+    with loose():
+        furnish_flat()
     for room in ROOMS:
         points, watts = SPOTS.get(room) or auto_spots(room)
         downlights(room, points, watts)

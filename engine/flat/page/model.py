@@ -27,6 +27,32 @@ def cut_leaves_free(objects, rooms):
         keep_faces(thing.data, [n == 0 for n in numbers])
 
 
+def cut_loose_free(objects):
+    """What goes when the rooms are emptied becomes a mesh of its own: "<name>|loose". Its place in the light map stays."""
+    for name, thing in list(objects.items()):
+        attribute = name.startswith(("room|", "in|", "fx|")) and thing.data.attributes.get("loose")
+        if not attribute:
+            continue
+        is_loose = [item.value == 1 for item in attribute.data]
+        if not any(is_loose):
+            continue
+        rest = thing.copy()
+        rest.data = thing.data.copy()
+        scene.collection.objects.link(rest)
+        keep_faces(rest.data, is_loose)
+        rest.name = name + "|loose"
+        objects[name + "|loose"] = rest
+        if all(is_loose):
+            bpy.data.objects.remove(objects.pop(name))
+        else:
+            keep_faces(thing.data, [not one for one in is_loose])
+
+
+def goes(name):
+    """Is this mesh gone in an empty flat?"""
+    return name.endswith("|loose") or name.startswith(("model|", "part|"))
+
+
 def keep_faces(mesh, keep):
     work = bmesh.new()
     work.from_mesh(mesh)

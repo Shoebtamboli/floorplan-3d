@@ -15,7 +15,7 @@ import os
 import cv2
 import numpy as np
 from PIL import Image
-from write_page import WEB, write_page
+from write_page import WEB, as_text, read_page, write_page
 
 PROJECT = os.path.abspath(os.environ["FLAT"])
 ASSETS = os.environ.get("BLUEPRINT_ASSETS") or os.path.expanduser("~/.blueprint/polyhaven")
@@ -38,19 +38,54 @@ def main():
     if os.path.exists(f"{PROJECT}/house.json"):  # the whole house around this floor
         with open(f"{PROJECT}/house.json") as file:
             data["house"] = json.load(file)
-    write_page(PROJECT, json.dumps(data))
+    add_tower(data)
+    write_page(PROJECT, data)
+
+
+def add_tower(data):
+    """A flat in a tower: plan.json says `"tower": {"folder": "..", "middle": [x, y]}`, the middle of its front on the plan."""
+    with open(f"{PROJECT}/plan.json") as file:
+        plan = json.load(file)
+    if "tower" not in plan:
+        return
+    folder = os.path.normpath(f"{PROJECT}/{plan['tower']['folder']}")
+    tower = read_page(folder)["tower"]
+    origin = plan.get("origin", [0, 0])
+    with open(f"{folder}/outside/mesh.json") as file:
+        groups = json.load(file)["tower"]["groups"]
+    front = min(y for level in tower["levels"] for box in level["boxes"] for y in box[2:]) - 0.1
+    low = {}
+    for name, group in groups.items():  # what stands before the building, not higher than a porch
+        near = [i for i, corners in enumerate(group["p"]) if all(y < front and z < 6.6 for _, y, z in corners)]
+        if near:
+            low[name] = dict(p=as_text([group["p"][i] for i in near], np.float32), l=as_text([group["l"][i] for i in near], np.uint16, 65535))
+    data["around"] = dict(
+        middle=[a - b for a, b in zip(plan["tower"]["middle"], origin)],
+        levels=tower["levels"], groups=low, light={name: tower["light"][name] for name in ("site", "ground") if name in tower["light"]},
+        palms=[palm for palm in tower["palms"] if palm[2] < 1], site={**tower["site"], "panes": [], "rails": []},
+        **{key: tower[key] for key in ("trees", "cars", "ground", "square", "row")},
+    )  # fmt: skip
+
+
+LIGHT = ("maps", "max", "avg")
 
 
 def pack_floor(project):
     with open(f"{project}/scene.json") as file:
         scene = json.load(file)
     refuse_mismatched_light(project, scene)
-    maps, peaks, averages = {}, {}, {}
-    for room, neighbours in scene["nb"].items():
-        maps[room], peaks[room], averages[room] = pack_room(project, room, neighbours)
+    light = pack_light(project, scene)
+    # the flat without furniture has light of its own, if engine/export.py was asked for it
+    if all(os.path.exists(f"{project}/raw/{room}__empty-day.npy") for room in scene["nb"]) and scene.get("loose"):
+        light["empty"] = pack_light(project, scene, "empty-")
     with open(f"{project}/flat.glb", "rb") as file:
         model = base64.b64encode(file.read()).decode()
-    return dict(scene=scene, maps=maps, max=peaks, avg=averages, glb=model)
+    return dict(scene=scene, **light, glb=model)
+
+
+def pack_light(project, scene, mark=""):
+    rooms = {room: pack_room(project, room, neighbours, mark) for room, neighbours in scene["nb"].items()}
+    return {key: {room: packed[i] for room, packed in rooms.items()} for i, key in enumerate(LIGHT)}
 
 
 # ---------------------------------------------------------------- several floors
@@ -62,7 +97,7 @@ def start_house(data, name):
         plan = json.load(file)
     # what this floor has above its own ceiling is the wall of a room upstairs
     above = [-99, plan["height"] - 0.1, -99, 99, 99, 99]
-    scene["floors"] = [dict(name=name, level=0, prefix="", rooms=list(scene["rooms"]), col=scene["col"], shared=[above])]
+    scene["floors"] = [dict(name=name, level=0, prefix="", rooms=list(scene["rooms"]), col=scene["col"], loose=scene.get("loose", []), shared=[above])]
     data["models"] = [dict(glb=data.pop("glb"), floor=0, prefix="", openers=0)]
     data["high"] = [rect for room in plan["rooms"].values() if room.get("top", 0) > plan["height"] for rect in room["rects"]]
 
@@ -80,6 +115,10 @@ def add_floor(data, floor):
     for key in ("rooms", "types", "start"):
         scene[key].update({named(room): value for room, value in new[key].items()})
     scene["switch"].update({named(room): [x, y, z + level] for room, (x, y, z) in new["switch"].items()})
+    for room, sizes in new.get("pieces", {}).items():  # an older scene.json has none
+        for thing in sizes["things"]:
+            thing["at"][2] += level
+        scene.setdefault("pieces", {})[named(room)] = sizes
     scene["nb"].update({named(room): [named(n) for n in near] for room, near in new["nb"].items()})
     scene["one"] += [[named(room) for room in rooms] for rooms in new["one"]]
     scene["glass"] += [[named(room), *rest] for room, *rest in new["glass"]]
@@ -99,11 +138,16 @@ def add_floor(data, floor):
             rooms=[named(room) for room in new["rooms"]],
             ways=ways_from_the_stairs(folder),
             col=new["col"] + around_the_stairs(folder, scene["stairs"]),
+            loose=new.get("loose", []),
             shared=[[x0, -99, y0, x1, 99, y1] for x0, y0, x1, y1 in data["high"]],
         )
     )
-    for key in ("maps", "max", "avg"):
-        data[key].update({named(room): value for room, value in other[key].items()})
+    if not ("empty" in data and "empty" in other):  # all floors or none
+        data.pop("empty", None)
+        other.pop("empty", None)
+    for to, new_light in [(data, other)] + ([(data["empty"], other["empty"])] if "empty" in data else []):
+        for key in LIGHT:
+            to[key].update({named(room): value for room, value in new_light[key].items()})
     data["models"].append(dict(glb=other["glb"], floor=len(scene["floors"]) - 1, prefix=prefix, openers=openers))
 
 
@@ -170,15 +214,17 @@ def read_light(project, room, light):
     return np.load(f"{project}/raw/{room}__{light}.npy").astype(np.float32)[..., :3]
 
 
-def pack_room(project, room, neighbours):
+def pack_room(project, room, neighbours, mark=""):
     """-> (pictures, the brightest value in each, the average light of the room)
 
     The pictures: night, own lamps, neighbours three to a picture (red, green, blue), daylight.
     """
-    night = read_light(project, room, "night")
-    own = read_light(project, room, room)
-    day = read_light(project, room, "day")
-    from_neighbours = [read_light(project, room, neighbour).mean(axis=2) for neighbour in neighbours]
+    night = read_light(project, room, mark + "night")
+    own = read_light(project, room, mark + room)
+    day = read_light(project, room, mark + "day")
+    if mark:  # on a bare wall you see every blotch
+        night, own = even_out(night), even_out(own)
+    from_neighbours = [read_light(project, room, mark + neighbour).mean(axis=2) for neighbour in neighbours]
 
     night_code, night_peak = encode(night, 2)
     own_code, own_peak = encode(own, 4)
@@ -192,7 +238,7 @@ def pack_room(project, room, neighbours):
             neighbour_peaks.append(peak)
         pictures.append(clean(channels))
 
-    day_code, day_peak = encode(smooth_daylight(day), 1.5)
+    day_code, day_peak = encode(even_out(day), 1.5)
     pictures.append(clean(day_code))
 
     used = own.sum(axis=2) > 1e-4  # the rest of the map lies between the surfaces
@@ -203,7 +249,7 @@ def pack_room(project, room, neighbours):
         return [float(np.clip(light[..., channel][used], 0, 3).mean()) for channel in range(3)]
 
     return (
-        [as_data_link(Image.fromarray(picture)) for picture in pictures],
+        [as_data_link(Image.fromarray(picture), 95 if mark else 88) for picture in pictures],
         dict(day=day_peak, night=night_peak, own=own_peak, nb=neighbour_peaks),
         dict(
             day=average(day),
@@ -235,8 +281,8 @@ def median(picture, size):
     return np.dstack([cv2.medianBlur(picture[..., channel].copy(), size) for channel in range(3)])
 
 
-def smooth_daylight(light):
-    """Soft indoor daylight: pull stray bright or dark dots to their surroundings, then even out the grain."""
+def even_out(light):
+    """Soft light: pull stray bright or dark dots to their surroundings, then even out the grain."""
     filled = fill_gaps(light, light.sum(axis=2) > 1e-5)
     stops = np.log2(filled + 3e-3).astype(np.float32)
     low, high = stops.min(), stops.max()
@@ -290,4 +336,5 @@ def pack_bumps(asset, size):
     return dict(src=as_data_link(picture, 85), size=(size, size), normal=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

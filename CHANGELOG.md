@@ -2,6 +2,24 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
+## Not published yet
+
+- **Measurements:** a button shows how large the room is, in metres and feet, how much floor the furniture takes and how
+  much is left. Click a sofa, a bed or a table, or its name in the list, for its size. It works from above and on a phone.
+- **A living view from a flat:** an avenue and a flyover with moving cars, buses and auto-rickshaws, gardens, houses, towers with
+  balconies, hills on the horizon. The sun throws the shadows of the town; at dusk windows, street lamps and head lamps come on.
+- **Finishes:** a button changes the kitchen cabinets, the kitchen counter and the floor, three choices each.
+- **Empty rooms:** one press takes out the furniture, curtains and pictures. What is built in stays. The empty flat has light of
+  its own, so no shadow of a sofa is left on the floor; you can walk where it stood, and Measurements counts what is there.
+- **A whole building:** describe a tower in one file and get a page to turn around it, by day, at sunset and at night. Point at
+  a floor and it glows, its lamps come on and a card says what is there. Behind every window is a room, without building one.
+  Click it and you fly to the balcony and into the flat, with the view from that floor. A row of towers with a garden and a pool
+  is one description more.
+- **An opening shot:** the flat plan fills with colour, then you come down through the open ceiling into the living room, before
+  the window at sunset. Eight seconds; any tap or key skips it. Not for who asks the computer for less motion.
+- **A flat opens at sunset**, with a narrower lens. Sheer curtains are see-through.
+- **A living room somebody lives in:** a blanket over the sofa, a tray with a candle, dried flowers, two more plants.
+
 ## 0.2.0 (2026-12-27)
 
 - **Watch it build:** a button plays about half a minute: the plan lies flat, the walls rise out of it, the rooms are

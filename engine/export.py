@@ -1,7 +1,7 @@
 """Turn the flat into what the page needs: flat.glb, scene.json and the light maps in raw/.
 
 FLAT=<project folder> blender -b --factory-startup -P export.py --
-    [--nobake 1] [--rooms A,B] [--spp 64] [--dayspp 192]
+    [--nobake 1] [--rooms A,B] [--spp 64] [--dayspp 192] [--empty 0]
 """
 
 import json
@@ -14,7 +14,7 @@ from build import build_flat
 from flat.furniture.openers import OPENERS
 from flat.page.lightmaps import bake, join_groups, unwrap_for_light
 from flat.page.links import neighbours, open_plan_groups, sunlit_openings
-from flat.page.model import cut_leaves_free, write_glb
+from flat.page.model import cut_leaves_free, cut_loose_free, goes, write_glb
 from flat.page.parts import add_surroundings, collect
 from flat.page.standing import (
     Floor,
@@ -24,6 +24,7 @@ from flat.page.standing import (
     switch_places,
     warn_about_cut_off_rooms,
 )
+from flat.pieces import measure
 from flat.project import (
     CEILING,
     MAX_X,
@@ -66,6 +67,7 @@ def scene_data(parts, floor, switches, near, fingerprints):
         "doors": door_swings(),
         "openers": OPENERS,
         "col": [[round(v, 3) for v in rect] for rect in parts.colliders if not is_open(rect)],
+        "loose": [i for i, rect in enumerate(r for r in parts.colliders if not is_open(r)) if rect in parts.loose],
         "nb": near,
         "one": open_plan_groups(),
         "glass": sunlit_openings(),
@@ -83,6 +85,7 @@ def is_open(rect):
 
 def main():
     build_flat()
+    pieces = measure()
     parts = collect()
     add_surroundings(parts)
     floor = Floor(parts)
@@ -95,10 +98,13 @@ def main():
     fingerprints = unwrap_for_light(objects, rooms, keep=calculate_light)
     near = neighbours(rooms)
     with open(f"{PROJECT}/scene.json", "w") as file:
-        json.dump(scene_data(parts, floor, switches, near, fingerprints), file)
+        json.dump(scene_data(parts, floor, switches, near, fingerprints) | {"pieces": pieces}, file)
     if calculate_light:
         bake(objects, rooms, near)
     cut_leaves_free(objects, rooms)
+    cut_loose_free(objects)
+    if calculate_light and OPTIONS.get("empty", "1") == "1":
+        bake(objects, rooms, near, gone=goes)
     write_glb(objects, f"{PROJECT}/flat.glb")
 
 

@@ -19,6 +19,7 @@ from mathutils import Vector
 from flat.lighting import LIGHTS, switch
 from flat.outside import SKY
 from flat.page.links import rail_direction
+from flat.pieces import LOOSE
 from flat.project import (
     CEILING,
     OPENINGS,
@@ -184,11 +185,14 @@ def set_old_maps_aside(room):
 # ---------------------------------------------------------------- the light
 
 
-def bake(objects, rooms, near):
+def bake(objects, rooms, near, gone=None):
+    """gone: tells by its name what is not there in the empty flat, which has maps of its own."""
     set_up_baking()
+    mark = "empty-" if gone else ""
+    loose_lamps = [o.data for o in scene.objects if gone and o.type == "LIGHT" and o.name in LOOSE]
     night_lights = [o for o in scene.objects if o.type == "LIGHT" and o.name.startswith("night")]
     dusk, day = scene.world, daylight_sky()
-    portals = sky_portals()
+    portals = [o for o in scene.objects if o.name.startswith("portal")] or sky_portals()
 
     def switch_to(circuit):
         """circuit: None for the night outside, "day", or the room whose lamps are on."""
@@ -196,11 +200,14 @@ def bake(objects, rooms, near):
         scene.world = day if is_day else dusk
         for room in LIGHTS:
             switch(room, 1.0 if room == circuit else 0.0)
+        for lamp in loose_lamps:
+            lamp.energy = 0
         for light in night_lights:
             light.hide_render = circuit is not None
         SKY.default_value = 0 if circuit else 0.38
         for name, thing in objects.items():
-            thing.hide_render = name.startswith("door|")  # doors move: no shadow in the maps
+            # doors move: no shadow in the maps
+            thing.hide_render = name.startswith("door|") or bool(gone and gone(name))
         objects["city|"].hide_render = circuit is not None
         objects["mass|"].hide_render = not is_day
         for portal in portals:
@@ -212,11 +219,11 @@ def bake(objects, rooms, near):
     for circuit in [None, "day", *LIGHTS]:
         switch_to(circuit)
         for room in wanted:
-            path = f"{RAW}/{room}__{circuit or 'night'}.npy"
+            path = f"{RAW}/{room}__{mark}{circuit or 'night'}.npy"
             reaches = circuit in (None, "day", room) or circuit in near[room]
             if reaches and not os.path.exists(path):
                 large = ROOM_TYPE[room] in ("living", "stairs", "terrace") and circuit in (None, room, "day")
-                bake_one(objects["room|" + room], path, 2048 if large else 1024)
+                bake_one(objects["room|" + room], path, 2048 if large and not gone else 1024)
 
 
 def bake_one(thing, path, size):

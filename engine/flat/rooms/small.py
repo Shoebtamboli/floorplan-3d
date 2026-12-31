@@ -5,6 +5,7 @@ from flat.furniture.arranged import console, corner_plant, desk, drapes
 from flat.furniture.decor import globe, picture, stems, vase
 from flat.furniture.extras import brass_bowl, shoe_cabinet
 from flat.lighting import soffit
+from flat.pieces import piece
 from flat.placing import FOCUS, door_dist, find_place, is_free, panel, reserve, solid_reach, wall_runs
 from flat.project import MAIN_RECT
 
@@ -61,8 +62,9 @@ def pooja(room):
     if place:
         _, at, face, _ = place
         panel(room, at, face, "clay")
-        wall_box("shoe", at, face, 0, 0.34, -0.44, 0.44, 0.0, 0.80, "walnut", bevel=0.004)
-        wall_box("shoe", at, face, 0, 0.35, -0.44, 0.44, 0.80, 0.825, "trav", bevel=0.004)
+        with piece("Pooja cabinet"):
+            wall_box("shoe", at, face, 0, 0.34, -0.44, 0.44, 0.0, 0.80, "walnut", bevel=0.004)
+            wall_box("shoe", at, face, 0, 0.35, -0.44, 0.44, 0.80, 0.825, "trav", bevel=0.004)
         brass_bowl(*point_at(at, face, 0.18, 0), 0.825)
         for along in (-0.28, 0.28):
             vase(*point_at(at, face, 0.17, along), 0.825, 0.22, "clayp", 2)

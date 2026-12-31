@@ -6,6 +6,7 @@ import { averageLight } from './light.js'
 import { switchAll } from './panel.js'
 import { $, level, packed, plan, redraw, redrawShadows, state } from './setup.js'
 import { PLACE, riseSet } from './sun.mjs'
+import { lightTower } from './tower/model.js'
 import { me } from './walk.js'
 
 const DIRECTIONS = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west']
@@ -62,6 +63,7 @@ export function setTime(change = {}, moveShadows = true) {
   Object.assign(moment, change)
   setDay(moment, state.facing)
   lightHouse()
+  if (packed.around) lightTower()
 
   const isDark = day.height < -1
   const justChanged = state.wasDark !== null && isDark !== state.wasDark

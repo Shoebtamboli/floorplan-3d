@@ -27,9 +27,9 @@ const horizon = new THREE.Color()
 
 const round = (value) => value.toFixed(2)
 const lightNow = (room) =>
-  [level[room].value, ...plan.nb[room].map((neighbour) => level[neighbour].value), day.night.value]
+  [state.look, level[room].value, ...plan.nb[room].map((neighbour) => level[neighbour].value), day.night.value]
     .concat(day.skyLight.value.toArray(), day.sunDirection.value.toArray())
-    .map(round)
+    .map((value) => (typeof value === 'number' ? round(value) : value))
     .join()
 
 export function updateProbes() {

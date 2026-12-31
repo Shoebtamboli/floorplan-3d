@@ -261,7 +261,11 @@
         top: calc(12px + env(safe-area-inset-top));
         transform: translateX(-50%);
         display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
         gap: 8px;
+        width: max-content;
+        max-width: calc(100% - 644px);
         white-space: nowrap;
       }
       /* the film of the house being built: only the picture, a caption and a button to skip it */
@@ -280,7 +284,8 @@
         white-space: nowrap;
         pointer-events: none;
       }
-      .building #story {
+      .building #story,
+      .opening #story {
         display: flex;
       }
       #story b {
@@ -295,8 +300,181 @@
       #story :empty {
         display: none;
       }
-      .building :is(#tour, #panel, #menuBtn, #clockBox, #chip, #hint, #roomSwitch, #stick, #tags, #rose, #lift) {
+      :is(#measure, #finish, #emptyRooms)[aria-pressed='true'] {
+        border-color: var(--lamp);
+        color: var(--lamp);
+      }
+      .card {
+        display: none;
+        position: fixed;
+        left: 14px;
+        bottom: 14px;
+        width: 316px;
+        max-height: min(470px, calc(100% - 140px));
+        flex-direction: column;
+        background: var(--glass);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 12px 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .measuring #measures,
+      .finishing #finishes {
+        display: flex;
+      }
+      :is(.measuring, .finishing) #clockBox {
         display: none !important;
+      }
+      .card .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      .card .close {
+        width: 44px;
+        height: 44px;
+        margin: -8px -10px -8px 0;
+        font-size: 24px;
+        color: var(--dim);
+      }
+      .card p {
+        margin: 2px 0;
+      }
+      #roomSize {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      #floorBar {
+        flex: none;
+        height: 8px;
+        margin: 10px 0 6px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.16);
+        overflow: hidden;
+      }
+      #floorTaken {
+        display: block;
+        height: 100%;
+        background: var(--lamp);
+      }
+      #pieces {
+        list-style: none;
+        margin: 8px -6px 6px;
+        padding: 0;
+        overflow: auto;
+        min-height: 0;
+      }
+      #pieces button {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0 10px;
+        width: 100%;
+        padding: 7px 6px;
+        border-radius: 8px;
+        text-align: left;
+        font-size: 14px;
+      }
+      #pieces b {
+        font-weight: 500;
+      }
+      #pieces span {
+        color: var(--dim);
+        white-space: nowrap;
+      }
+      #pieces small {
+        width: 100%;
+        font-size: 13px;
+        color: var(--lamp);
+      }
+      #pieces button:hover,
+      #pieces [aria-pressed='true'] {
+        background: rgba(255, 255, 255, 0.09);
+      }
+      #sizeTags {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      #sizeTags .tag {
+        pointer-events: auto;
+        text-align: center;
+      }
+      #sizeTags .side {
+        pointer-events: none;
+        background: var(--lamp);
+        color: #201607;
+        font-weight: 600;
+      }
+      .tag span {
+        display: block;
+        color: var(--dim);
+        font-variant-numeric: tabular-nums;
+      }
+      .tag.on span {
+        color: var(--ink);
+      }
+      .tag.measured {
+        display: none;
+      }
+      .choice {
+        display: grid;
+        grid-template-columns: 1fr repeat(3, 44px);
+        gap: 0 8px;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .choice p span {
+        display: block;
+        font-size: 13px;
+        color: var(--dim);
+      }
+      .swatch {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        box-shadow: 0 0 0 2px transparent;
+      }
+      .swatch[aria-checked='true'] {
+        box-shadow:
+          0 0 0 2px #14161c,
+          0 0 0 4px var(--lamp);
+      }
+      #emptyRooms {
+        margin: 12px 0 6px;
+        width: 100%;
+      }
+      #emptyRooms[hidden] {
+        display: none;
+      }
+      .outside :is(#measure, #finish) {
+        display: none;
+      }
+      .opening :is(#shows, #panel, #menuBtn, #clockBox, #chip, #hint, #roomSwitch, #stick, #tags, #rose, #lift) {
+        display: none !important;
+      }
+      .building :is(#measure, #finish, #tour, #panel, #menuBtn, #clockBox, #chip, #hint, #roomSwitch, #stick, #tags, #rose, #lift) {
+        display: none !important;
+      }
+      #leave,
+      .opening #leave {
+        display: none;
+      }
+      .visit #leave {
+        display: block;
+        border-color: var(--lamp);
+      }
+      .greeting:not(.building) #story {
+        display: flex;
+      }
+      .greeting #roomSwitch {
+        visibility: hidden;
       }
       #hint {
         position: fixed;
@@ -503,6 +681,23 @@
         text-align: center;
         transition: opacity 0.5s;
       }
+      #load i {
+        display: block;
+        width: 180px;
+        height: 3px;
+        margin: 14px auto 0;
+        border-radius: 2px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.14);
+      }
+      #load b {
+        display: block;
+        height: 100%;
+        background: var(--lamp);
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.3s;
+      }
       .ready #load {
         opacity: 0;
         pointer-events: none;
@@ -549,14 +744,64 @@
           display: none;
         }
         #shows {
-          flex-direction: column;
+          left: 12px;
+          right: 12px;
+          top: calc(64px + env(safe-area-inset-top));
+          transform: none;
+          max-width: none;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .visit #leave {
+          position: fixed;
+          top: calc(12px + env(safe-area-inset-top));
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        .greeting #story {
+          bottom: calc(150px + env(safe-area-inset-bottom)); /* above the joystick */
+        }
+        /* over an open card its button stands alone, between the clock and the rooms */
+        :is(.measuring, .finishing, .building) #shows {
+          top: calc(12px + env(safe-area-inset-top));
+          left: 50%;
+          right: auto;
+          transform: translateX(-50%);
+          display: flex;
         }
         #hint {
-          top: calc(118px + env(safe-area-inset-top));
+          top: calc(176px + env(safe-area-inset-top));
           max-width: calc(100% - 28px);
         }
         #chip {
           display: block;
+        }
+        .clock #shows,
+        .open #shows,
+        .building #leave,
+        .measuring :is(#leave, #tour, #build, #finish, #hint),
+        .finishing :is(#leave, #tour, #build, #measure, #hint) {
+          display: none;
+        }
+        .card {
+          top: calc(64px + env(safe-area-inset-top));
+          bottom: auto;
+          left: 12px;
+          width: auto;
+          right: 12px;
+          max-height: 34%;
+        }
+        #finishes {
+          max-height: 44%;
+        }
+        .open .card,
+        .clock .card,
+        .card .note {
+          display: none;
+        }
+        #pieces button {
+          min-height: 44px;
+          align-items: center;
         }
         #rose {
           top: calc(66px + env(safe-area-inset-top));
@@ -604,6 +849,7 @@
   <body>
     <canvas id="view" aria-label="3D view of the flat"></canvas>
     <div id="tags"></div>
+    <div id="sizeTags"></div>
     <div id="hint">
       <p class="mouse"><b>Drag</b> to look around</p>
       <p class="mouse"><b>W A S D</b>, arrow keys or <b>click the floor</b> to walk</p>
@@ -636,9 +882,33 @@
       <label class="only-outside">Trees <input id="trees" type="checkbox" checked /></label>
     </section>
     <div id="shows">
+      <button id="leave" class="pill">‹ Building</button>
       <button id="tour" class="pill"></button>
       <button id="build" class="pill">Watch it build</button>
+      <button id="measure" class="pill" aria-pressed="false" aria-controls="measures">Measurements</button>
+      <button id="finish" class="pill" aria-pressed="false" aria-controls="finishes">Finishes</button>
     </div>
+    <section id="measures" class="card" aria-label="Measurements">
+      <div class="row">
+        <h2 id="measuredRoom"></h2>
+        <button class="close" aria-label="Close the measurements">×</button>
+      </div>
+      <p id="roomSize"></p>
+      <p id="roomFeet" class="small"></p>
+      <div id="floorBar"><i id="floorTaken"></i></div>
+      <p id="floorWords" class="small"></p>
+      <ul id="pieces"></ul>
+      <p class="small note">Tap a piece in the room or in the list. These are the sizes of the furniture shown here, long × deep × high.</p>
+    </section>
+    <section id="finishes" class="card" aria-label="Finishes">
+      <div class="row">
+        <h2>Finishes</h2>
+        <button class="close" aria-label="Close the finishes">×</button>
+      </div>
+      <div id="choices"></div>
+      <button id="emptyRooms" class="pill" aria-pressed="false"></button>
+      <p class="small note">Examples, not products. Colours look a little different on every screen.</p>
+    </section>
     <p id="story" aria-live="off"><b></b><span></span><i></i></p>
     <button id="menuBtn" class="pill" aria-expanded="false" aria-controls="panel">Rooms</button>
     <nav id="panel" aria-label="Rooms and lights">
@@ -672,19 +942,33 @@
         <text x="14" y="50">W</text>
       </g>
     </svg>
-    <div id="load" role="status">Loading… The first visit takes a little longer.</div>
+    <div id="load" role="status">
+      <div>
+        <p>Loading the flat…</p>
+        <i><b></b></i>
+      </div>
+    </div>
     <script>
-      window.FLAT=/*DATA*/
-    </script>
-    <script>
+      // the bar follows the pieces of data that have arrived
+      let arrived = 0
+      const watch = setInterval(() => {
+        const before = arrived
+        arrived = document.querySelectorAll('script.data').length
+        if (arrived < before) return clearInterval(watch) // the code has taken them over
+        document.querySelector('#load b')?.style.setProperty('transform', `scaleX(${arrived / /*COUNT*/})`)
+        if (parent !== window) parent.postMessage({ flat: 'loading', share: arrived / /*COUNT*/ }, '*') // the page of its building
+        if (arrived === /*COUNT*/ && document.querySelector('#load p')) document.querySelector('#load p').textContent = 'Putting on the lights…'
+      }, 100)
       addEventListener('error', () => {
         if (document.body.classList.contains('ready')) return
         document.querySelector('#load').textContent =
           'This browser cannot show 3D right now. Restart it, or open the page in Chrome, Safari or Edge.'
       })
     </script>
+    <!--DATA-->
     <script>
       /*APP*/
     </script>
+    <!--LATER-->
   </body>
 </html>

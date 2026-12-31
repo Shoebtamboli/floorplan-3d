@@ -102,4 +102,5 @@ def main():
     bake(sheet, GROUND_MAP, f"{HERE}/light-ground.npy")
 
 
-main()
+if __name__ == "__main__":
+    main()

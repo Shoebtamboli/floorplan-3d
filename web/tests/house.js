@@ -99,6 +99,34 @@
     check(`into ${id}`, walkTo(...past(-0.1)) && walkTo(...past(0.6, alongX ? 0 : -0.05)) && flat.roomAt(me.x, me.y) === first)
   }
 
+  // ---------------------------------------------------------------- the inside stairs: up, down, and not through their railings
+  const inner = FLAT.house.innerStairs
+  if (inner) {
+    const upper = FLAT.scene.floors[1]
+    const middleOf = ([corners]) => [0, 1].map((i) => corners.reduce((sum, corner) => sum + corner[i], 0) / corners.length)
+    const way = inner.steps.map(middleOf)
+    const [bottom, top] = [way[0], way.at(-1)]
+    const beside = ([x, y]) => [inner.rect[0] - 0.5, y]
+    flat.goTo(inner.room)
+    check('to the inside stairs', walkTo(inner.rect[0] - 0.5, (bottom[1] + top[1]) / 2) && walkTo(...beside(bottom)) && me.z === 0)
+    check('up the inside stairs', way.every(([x, y]) => walkTo(x, y)) && walkTo(...beside(top)) && me.z === upper.level)
+    check('arrives upstairs', upper.rooms.includes(flat.roomAt(me.x, me.y)))
+    check('no fall from upstairs', !walkTo(inner.rect[0] + 0.7, (bottom[1] + top[1]) / 2) || me.z !== upper.level)
+    Object.assign(me, { x: beside(top)[0], y: beside(top)[1], z: upper.level })
+    check('down the inside stairs', [...way].reverse().every(([x, y]) => walkTo(x, y)) && walkTo(...beside(bottom)) && me.z === 0)
+    const allowed = [0, upper.level, ...inner.steps.map(([, height]) => height)]
+    let floating = 0
+    for (let i = 0; i < 6000; i++) {
+      if (i % 200 === 0) flat.goTo(i % 400 ? inner.room : upper.rooms.find((room) => flat.roomAt(...beside(top), upper.level) === room))
+      const angle = Math.random() * Math.PI * 2
+      flat.step(Math.cos(angle) * 0.25, Math.sin(angle) * 0.25)
+      const [left, y0, right, y1] = inner.rect
+      const isInside = me.x > left + 0.01 && me.x < right && me.y > y0 && me.y < y1
+      if (isInside && (me.z === upper.level || !allowed.some((height) => Math.abs(height - me.z) < 1e-3))) floating++
+    }
+    check('nobody floats over the inside stairs', !floating)
+  }
+
   // ---------------------------------------------------------------- the lift: to every landing, and nobody falls into the shaft
   if (flat.lift) {
     const { lift } = flat

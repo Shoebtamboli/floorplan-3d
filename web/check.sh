@@ -22,6 +22,21 @@ run_test() { # name, script, picture or "", width, height
   echo "$1: $answer"
 }
 
+if [ -f "$FLAT/tower.json" ]; then # a whole building
+  run_test tower tests/tower.js "$SHOTS/tower.png" $DESKTOP &
+  run_test tower-phone tests/tower.js "$SHOTS/tower-phone.png" $PHONE &
+  wait
+  # into a flat: over http, a page from a file may not look into its frame
+  python3 -m http.server 4398 --bind 127.0.0.1 --directory "$FLAT" > /dev/null 2>&1 &
+  server=$!
+  trap 'kill $server' EXIT
+  sleep 1
+  export PAGE=http://127.0.0.1:4398/flat.html
+  run_test visit tests/visit.js "" $DESKTOP
+  run_test visit-phone tests/visit.js "" $PHONE
+  exit
+fi
+
 # Four pictures of 380 pixels next to each other, as many rows as the rooms need.
 sheet_height=$(node -p "
   const { existsSync, readFileSync } = require('fs')
@@ -42,13 +57,22 @@ node sun.test.mjs | tail -1
   wait
   run_test controls tests/controls.js "" $DESKTOP
   run_test openers tests/openers.js "" $DESKTOP # alone: it measures the speed
+  run_test opening tests/opening.js "" $DESKTOP &
+  run_test opening-phone tests/opening.js "" $PHONE &
+  wait
   run_test top tests/top.js "$SHOTS/top.png" $DESKTOP &
   run_test phone tests/phone.js "$SHOTS/phone.png" $PHONE &
   wait
   run_test house tests/house.js "" $DESKTOP &
   run_test tour tests/tour.js "" $DESKTOP &
   wait
-  run_test build tests/build.js "" $DESKTOP
+  run_test build tests/build.js "" $DESKTOP &
+  run_test measure tests/measure.js "" $DESKTOP &
+  wait
+  run_test finishes tests/finishes.js "" $DESKTOP &
+  run_test finishes-phone tests/finishes.js "" $PHONE &
+  wait
+  run_test town tests/town.js "" $DESKTOP # alone: it measures the speed
 }
 run_test night tests/night.js "$SHOTS/night.png" 2560 "$sheet_height"
 run_test day tests/day.js "$SHOTS/day.png" 2560 "$sheet_height"

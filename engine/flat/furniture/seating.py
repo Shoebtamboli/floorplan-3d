@@ -3,12 +3,16 @@
 import math
 
 import bkit as K
+import bmesh
+from mathutils import Vector, noise
 
 from flat.boxes import DIRECTION, point3d_at, wall_box
 from flat.materials import MATERIALS
-from flat.shapes import curved_back, cushion, disc, lathe
+from flat.pieces import piece
+from flat.shapes import curved_back, cushion, disc, lathe, place_mesh
 
 
+@piece("Sofa")
 def sofa(at, face, length, depth, body, throws, seats=3):
     wall_box(
         "sofa",
@@ -84,6 +88,40 @@ def sofa(at, face, length, depth, body, throws, seats=3):
         )
 
 
+def blanket(at, face, length, side, material="olive", near=0.30, far=0.80):
+    """Thrown over an arm of a sofa of this length. side: -1 or 1, seen along the wall."""
+    middle, seat, radius, low = length / 2 - 0.11, 0.515, 0.128, 0.24
+    over = math.pi * radius
+    way = 0.24 + over + seat - low  # on the seat, over the arm, down its outside
+    across, down = 26, 60
+    bm, grid = bmesh.new(), []
+    for i in range(across + 1):
+        share, row = i / across, []
+        for j in range(down + 1):
+            slack = 0.05 * math.sin(share * 5.1 + 0.6)  # its two ends are not straight
+            t = way * j / down * (1 + slack)
+            if t < 0.24:
+                along, z = middle - radius - 0.24 + t, seat
+            elif t < 0.24 + over:
+                angle = math.pi - (t - 0.24) / radius
+                along, z = middle + radius * math.cos(angle), seat + radius * math.sin(angle)
+            else:
+                along, z = middle + radius, seat - (t - 0.24 - over)
+            fold = noise.noise(Vector((share * 5.5, t * 1.6, 3.3))) * 0.016 + abs(math.sin(share * 19 + t * 2)) * 0.007
+            hang = max(0, t - 0.24 - over)
+            out = near + (far - near) * share + 0.03 * math.sin(t * 4) * (share - 0.5)
+            row.append(bm.verts.new(point3d_at(at, face, out, side * (along + (fold + 0.012 if hang else 0)), z + (0 if hang else fold + 0.014))))
+        grid.append(row)
+    for a, b in zip(grid, grid[1:]):
+        for j in range(down):
+            bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    thrown = place_mesh("throw", bm, material, (0, 0, 0))
+    thickness = thrown.modifiers.new("t", "SOLIDIFY")
+    thickness.thickness, thickness.offset = 0.012, 0
+
+
+@piece("Lounge chair")
 def lounge_chair(x, y, deg, mat, pil="terra"):
     """A round lounge chair, turned deg (0 faces plan south)."""
     a = math.radians(deg)
@@ -115,6 +153,7 @@ def lounge_chair(x, y, deg, mat, pil="terra"):
     )
 
 
+@piece("Chair")
 def dining_chair(x, y, face, mat="olive"):
     for f in (-0.17, 0.17):
         for s in (-0.17, 0.17):

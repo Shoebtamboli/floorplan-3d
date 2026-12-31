@@ -169,31 +169,33 @@ picture((4.55, 2.75), "N", 1.15, 0.78, 1.52, "pic9", "oakl", 0.04)
 # ================================================ kitchen: olive below, marble slab, open walnut shelves
 KT = "Kitchen"
 BACK, SIDE = ((4.475, -2.90), "S"), ((1.95, -1.77), "E")  # the wall behind the sink, the wall behind the hob
-bases = []
-for r in ((1.95, -2.90, 5.15, -2.30), (1.95, -2.30, 2.55, -0.88)):
-    bases.append(plan_box("base", *r, 0.10, 0.86, "lacq", bevel=0.002))
-    plan_box("plinth", *r, 0, 0.10, "black", bevel=0)
-top = plan_box("top", 1.95, -2.90, 5.15, -2.27, 0.86, 0.90, "slab")
-plan_box("top", 1.95, -2.27, 2.58, -0.88, 0.86, 0.90, "slab")
-plan_box("splash", 1.95, -2.90, 5.15, -2.885, 0.90, 1.50, "slab", bevel=0)
-plan_box("splash", 1.95, -2.885, 1.965, -0.88, 0.90, 2.30, "slab", bevel=0)
-plan_box("upper", 2.62, -2.90, 5.15, -2.55, 1.50, 2.28, "shell", bevel=0.002)
-for x in (3.125, 3.63, 4.135, 4.64):
-    plan_box("seam", x - 0.002, -2.551, x + 0.002, -2.548, 1.51, 2.27, "black", bevel=0)
-for x in (3.08, 3.17, 4.09, 4.18, 5.10):
-    plan_box("pull", x - 0.004, -2.55, x + 0.004, -2.53, 1.54, 1.74, "brass", bevel=0)
-for x in (3.05, 3.57, 4.09, 4.61):
-    plan_box("seam", x - 0.002, -2.301, x + 0.002, -2.298, 0.12, 0.85, "black", bevel=0)
-for a in (2.70, 3.18, 3.70, 4.22, 4.75):
-    plan_box("pull", a, -2.30, a + 0.26, -2.28, 0.795, 0.805, "brass", bevel=0)
-for y in (-1.82, -1.35):
-    plan_box("seam", 2.549, y - 0.002, 2.552, y + 0.002, 0.12, 0.85, "black", bevel=0)
-for a in (-2.18, -1.71, -1.24):
-    plan_box("pull", 2.55, a, 2.57, a + 0.24, 0.795, 0.805, "brass", bevel=0)
-chimney(KT, *SIDE, 0)
-for z in (1.50, 1.86):
-    plan_box("shelf", 1.965, -2.89, 2.24, -2.14, z, z + 0.035, "walnut", bevel=0.002)
-    plan_box("shelf", 1.965, -1.40, 2.24, -0.90, z, z + 0.035, "walnut", bevel=0.002)
+with built_in():  # it stays when the rooms are emptied
+    with piece("Counter"):
+        bases = []
+        for r in ((1.95, -2.90, 5.15, -2.30), (1.95, -2.30, 2.55, -0.88)):
+            bases.append(plan_box("base", *r, 0.10, 0.86, "lacq", bevel=0.002))
+            plan_box("plinth", *r, 0, 0.10, "black", bevel=0)
+        top = plan_box("top", 1.95, -2.90, 5.15, -2.27, 0.86, 0.90, "slab")
+        plan_box("top", 1.95, -2.27, 2.58, -0.88, 0.86, 0.90, "slab")
+    plan_box("splash", 1.95, -2.90, 5.15, -2.885, 0.90, 1.50, "slab", bevel=0)
+    plan_box("splash", 1.95, -2.885, 1.965, -0.88, 0.90, 2.30, "slab", bevel=0)
+    plan_box("upper", 2.62, -2.90, 5.15, -2.55, 1.50, 2.28, "shell", bevel=0.002)
+    for x in (3.125, 3.63, 4.135, 4.64):
+        plan_box("seam", x - 0.002, -2.551, x + 0.002, -2.548, 1.51, 2.27, "black", bevel=0)
+    for x in (3.08, 3.17, 4.09, 4.18, 5.10):
+        plan_box("pull", x - 0.004, -2.55, x + 0.004, -2.53, 1.54, 1.74, "brass", bevel=0)
+    for x in (3.05, 3.57, 4.09, 4.61):
+        plan_box("seam", x - 0.002, -2.301, x + 0.002, -2.298, 0.12, 0.85, "black", bevel=0)
+    for a in (2.70, 3.18, 3.70, 4.22, 4.75):
+        plan_box("pull", a, -2.30, a + 0.26, -2.28, 0.795, 0.805, "brass", bevel=0)
+    for y in (-1.82, -1.35):
+        plan_box("seam", 2.549, y - 0.002, 2.552, y + 0.002, 0.12, 0.85, "black", bevel=0)
+    for a in (-2.18, -1.71, -1.24):
+        plan_box("pull", 2.55, a, 2.57, a + 0.24, 0.795, 0.805, "brass", bevel=0)
+    chimney(KT, *SIDE, 0)
+    for z in (1.50, 1.86):
+        plan_box("shelf", 1.965, -2.89, 2.24, -2.14, z, z + 0.035, "walnut", bevel=0.002)
+        plan_box("shelf", 1.965, -1.40, 2.24, -0.90, z, z + 0.035, "walnut", bevel=0.002)
 for x, y, z, h, m, k in (
     (2.10, -2.36, 1.535, 0.20, "chalk", 2),
     (2.10, -2.62, 1.535, 0.14, "clayp", 2),
@@ -204,7 +206,8 @@ for x, y, z, h, m, k in (
     (2.10, -1.12, 1.895, 0.20, "clayp", 2),
 ):
     vase(x, y, z, h, m, k)
-plan_box("strip", 2.66, -2.62, 5.12, -2.605, 1.485, 1.498, glow(KT, "strip"), bevel=0)
+with built_in():
+    plan_box("strip", 2.66, -2.62, 5.12, -2.605, 1.485, 1.498, glow(KT, "strip"), bevel=0)
 for x in (3.0, 3.8, 4.6):
     add_light(KT, "POINT", (x, -2.66, 1.44), 3.5, size=0.04)
 for y in (-2.5, -1.14):

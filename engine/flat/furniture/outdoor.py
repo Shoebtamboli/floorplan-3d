@@ -6,6 +6,7 @@ from flat.boxes import footprint, plan_box, point3d_at, wall_box
 from flat.furniture.decor import globe, plant
 from flat.lighting import add_light, glow
 from flat.materials import MATERIALS
+from flat.pieces import piece
 from flat.shapes import cushion, disc, lathe
 
 
@@ -35,6 +36,7 @@ def sunshade(x, y, radius=1.40, foot=0.0):
     lathe("shade_cloth", x, y, slope, "linen", 8)
 
 
+@piece("Swing")
 def swing(at, face, fabric="olive", length=1.36):
     """A bench on rods under a frame. at: the middle of its back edge, face: the way you look."""
     half = length / 2
@@ -50,6 +52,7 @@ def swing(at, face, fabric="olive", length=1.36):
     cushion("swing", at, face, 0.29, 0, 0.50, (length - 0.06, 0.48, 0.09), fabric, 0.035, 0.01)
 
 
+@piece("Planter")
 def planter(x0, y0, x1, y1, high=0.46):
     """A wooden box with two plants. Their pots stand inside: it must be 0.45 wide."""
     plan_box("planter", x0, y0, x1, y1, 0, high, "walnut", bevel=0.006)
@@ -61,6 +64,7 @@ def planter(x0, y0, x1, y1, high=0.46):
         plant("potted_plant_01", x, y, tall)
 
 
+@piece("Sun lounger")
 def lounger(at, face, pillow="terra"):
     """at: the middle of its head end, face: the way your feet point."""
     wall_box("lounger", at, face, 0, 1.90, -0.33, 0.33, 0.24, 0.30, "walnut", bevel=0.006)

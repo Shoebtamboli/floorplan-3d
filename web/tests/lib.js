@@ -2,6 +2,7 @@
 {
   const EYE_HEIGHT = 1.52
   const canvas = document.querySelector('#view')
+  flat.opening.end() // every test starts inside
 
   /** The test turns the pages itself: no frames in between, and nothing drawn unless asked for. */
   const takeOver = ({ draw }) => {

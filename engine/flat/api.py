@@ -28,6 +28,7 @@ from flat.furniture.extras import (
     shoe_cabinet,
     sideboard,
     towels,
+    tray,
     wall_unit,
     washing_machine,
 )
@@ -50,7 +51,7 @@ from flat.furniture.kitchen import (
 from flat.furniture.media import television
 from flat.furniture.openers import OPENERS, mark_part
 from flat.furniture.outdoor import lamp_string, lantern, lounger, planter, sunshade, swing
-from flat.furniture.seating import dining_chair, lounge_chair, sofa
+from flat.furniture.seating import blanket, dining_chair, lounge_chair, sofa
 from flat.lighting import (
     GLOW_STRENGTH,
     GLOWS,
@@ -79,6 +80,7 @@ from flat.materials import (
     surface,
     weave,
 )
+from flat.pieces import built_in, piece
 from flat.placing import (
     BALCONY_CLEARANCE,
     DOOR_CLEARANCE,

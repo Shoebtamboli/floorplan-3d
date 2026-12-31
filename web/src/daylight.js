@@ -15,6 +15,7 @@ export const day = {
   bearing: 0,
   exposure: 1.46,
   night: { value: 1 }, // 0 by day, 1 at night
+  veil: { value: 0 }, // 1: all outside is still white paper, see opening.js
   skyTop: black(),
   skyAtSun: black(), // the horizon under the sun
   skyOpposite: black(), // and across from it
@@ -46,25 +47,25 @@ const SKY = [
   },
   {
     height: -3,
-    top: colour(0.03, 0.06, 0.17),
-    atSun: colour(0.34, 0.15, 0.085),
-    opposite: colour(0.1, 0.085, 0.13),
+    top: colour(0.035, 0.062, 0.17),
+    atSun: colour(0.52, 0.2, 0.09),
+    opposite: colour(0.17, 0.12, 0.175),
     light: colour(0.28, 0.3, 0.46),
     exposure: 1.4,
   },
   {
     height: 1,
-    top: colour(0.1, 0.17, 0.36),
-    atSun: colour(0.78, 0.38, 0.17),
-    opposite: colour(0.32, 0.28, 0.33),
+    top: colour(0.11, 0.17, 0.36),
+    atSun: colour(0.92, 0.42, 0.16),
+    opposite: colour(0.47, 0.34, 0.36),
     light: colour(1.3, 1.2, 1.35),
     exposure: 1.2,
   },
   {
     height: 8,
     top: colour(0.15, 0.29, 0.62),
-    atSun: colour(0.86, 0.7, 0.5),
-    opposite: colour(0.55, 0.62, 0.74),
+    atSun: colour(0.92, 0.7, 0.46),
+    opposite: colour(0.58, 0.6, 0.7),
     light: colour(3.0, 3.0, 3.1),
     exposure: 0.92,
   },

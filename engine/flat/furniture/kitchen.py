@@ -14,49 +14,52 @@ from flat.boxes import DIRECTION, point3d_at, point_at, soft_edge, wall_box, yaw
 from flat.furniture.openers import OPENERS, mark_part
 from flat.lighting import add_light, glow
 from flat.materials import MATERIALS
+from flat.pieces import built_in, piece
 from flat.project import CEILING
 from flat.shapes import lathe
 
 TOP = 0.90  # the counter
 
 
+@built_in()
 def counter(room, at, face, a, b, seam=0.52, skip=()):
     """Base units from s=a to s=b with stone top and splash; skip = [(s0,s1)] without a splash above the sill (windows).
 
     Returns what a sink has to be cut into."""
-    base = wall_box("base", at, face, 0, 0.60, a, b, 0.10, 0.86, "lacq", bevel=0.002)
-    wall_box("plinth", at, face, 0, 0.55, a, b, 0, 0.10, "black", bevel=0)
-    top = wall_box("top", at, face, 0, 0.63, a, b, 0.86, 0.90, "slab")
-    n = max(1, round((b - a) / seam))
-    w = (b - a) / n
-    for i in range(n):
-        if i:
+    with piece("Counter"):
+        base = wall_box("base", at, face, 0, 0.60, a, b, 0.10, 0.86, "lacq", bevel=0.002)
+        wall_box("plinth", at, face, 0, 0.55, a, b, 0, 0.10, "black", bevel=0)
+        top = wall_box("top", at, face, 0, 0.63, a, b, 0.86, 0.90, "slab")
+        n = max(1, round((b - a) / seam))
+        w = (b - a) / n
+        for i in range(n):
+            if i:
+                wall_box(
+                    "seam",
+                    at,
+                    face,
+                    0.598,
+                    0.602,
+                    a + w * i - 0.002,
+                    a + w * i + 0.002,
+                    0.12,
+                    0.85,
+                    "black",
+                    bevel=0,
+                )
             wall_box(
-                "seam",
+                "pull",
                 at,
                 face,
-                0.598,
-                0.602,
-                a + w * i - 0.002,
-                a + w * i + 0.002,
-                0.12,
-                0.85,
-                "black",
+                0.60,
+                0.62,
+                a + w * (i + 0.5) - 0.13,
+                a + w * (i + 0.5) + 0.13,
+                0.795,
+                0.805,
+                "brass",
                 bevel=0,
             )
-        wall_box(
-            "pull",
-            at,
-            face,
-            0.60,
-            0.62,
-            a + w * (i + 0.5) - 0.13,
-            a + w * (i + 0.5) + 0.13,
-            0.795,
-            0.805,
-            "brass",
-            bevel=0,
-        )
     e = [a] + [v for q in sorted(skip) for v in (max(a, q[0]), min(b, q[1]))] + [b]
     for s0, s1 in zip(e[::2], e[1::2]):
         if s1 - s0 > 0.05:
@@ -145,6 +148,7 @@ def cut_out(things, at, face, out0, out1, along0, along1, z0, z1):
 # ---------------------------------------------------------------- sink
 
 
+@built_in()
 def sink(at, face, middle, cut):
     """A steel bowl in the counter with a drain, and a curved tap. cut: what counter() gave back."""
     a, b = middle - 0.27, middle + 0.27
@@ -181,6 +185,7 @@ def sink(at, face, middle, cut):
 # ---------------------------------------------------------------- hob and chimney
 
 
+@built_in()
 def hob(at, face, middle):
     """A gas hob: black glass, four brass burners under iron grates, a knob for each."""
     glass = [
@@ -239,6 +244,8 @@ def pressure_cooker(at, face, out, along):
         wall_box("detail", at, face, out + 0.095, out + 0.245, along - 0.013, along + 0.013, z + z0, z + z1, "iron", bevel=0.006, seg=3)
 
 
+@built_in()
+@piece("Chimney")
 def chimney(room, at, face, middle):
     """A steel hood with filters, buttons and two small lamps; its pipe goes up to the ceiling."""
     a, b, low = middle - 0.30, middle + 0.30, 1.60
@@ -267,6 +274,7 @@ def chimney(room, at, face, middle):
 # ---------------------------------------------------------------- fridge
 
 
+@piece("Fridge")
 def fridge(room, at, face):
     """0.64 wide, doors open on a click."""
     w = 0.32
@@ -421,6 +429,7 @@ def dish_cloth(at, face, along):
         wall_box("towel", at, face, 0.6055, 0.6328, along - 0.0855, along + 0.0855, z, z + 0.008, "terra", bevel=0)
 
 
+@built_in()
 def socket(at, face, along):
     """A double socket on the splash."""
     wall_box("socket", at, face, 0.015, 0.024, along - 0.075, along + 0.075, 1.10, 1.185, "white", bevel=0.003)

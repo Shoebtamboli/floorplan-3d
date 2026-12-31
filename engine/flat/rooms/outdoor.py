@@ -9,6 +9,7 @@ from flat.furniture.extras import washing_machine
 from flat.furniture.outdoor import lantern
 from flat.furniture.seating import lounge_chair
 from flat.lighting import SPOTS
+from flat.pieces import piece
 from flat.placing import FOCUS, KEEP_CLEAR, door_dist, find_place, fits, inset_in_room, is_free, reserve
 from flat.project import MAIN_RECT, RAILS, nearest_room
 from flat.shapes import disc, lathe
@@ -59,7 +60,8 @@ def balcony(room):
     if chair and min(x1 - x0, y1 - y0) > 1.2:
         x, y = chair
         rug = inset_in_room(room, (x - 0.8, y - 0.6, x + 0.8, y + 0.6), 0.1)
-        plan_box("rug", *rug, -0.018, -0.008, "jute")
+        with piece("Rug"):
+            plan_box("rug", *rug, -0.018, -0.008, "jute")
 
 
 def longest_rail(room):
@@ -84,7 +86,8 @@ def place_planter(room):
     if depth <= 0.95:
         return
     length = min(run - 0.3, 3.0)
-    wall_box("planter", at, face, 0.05, 0.33, -length / 2, length / 2, -0.02, 0.32, "chalk", bevel=0.01)
+    with piece("Planter"):
+        wall_box("planter", at, face, 0.05, 0.33, -length / 2, length / 2, -0.02, 0.32, "chalk", bevel=0.01)
     reserve(room, footprint(at, face, 0, 0.36, -length / 2, length / 2))
     count = max(2, int(length / 0.55))
     for i in range(count):
@@ -124,8 +127,9 @@ def place_chair(room, chair):
         rect = (table[0] - 0.2, table[1] - 0.2, table[0] + 0.2, table[1] + 0.2)
         if fits(room, rect):
             reserve(room, rect)
-            disc("side", *table, 0.19, 0.38, 0.405, "trav")
-            lathe("side", *table, [(0.10, -0.02), (0.03, 0.06), (0.03, 0.38)], "brass")
+            with piece("Side table"):
+                disc("side", *table, 0.19, 0.38, 0.405, "trav")
+                lathe("side", *table, [(0.10, -0.02), (0.03, 0.06), (0.03, 0.38)], "brass")
             vase(*table, 0.405, 0.14, "clayp", 2)
             return
 

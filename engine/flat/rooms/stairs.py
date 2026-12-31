@@ -6,10 +6,12 @@ from flat.boxes import DIRECTION, point_at, wall_box
 from flat.furniture.decor import globe
 from flat.lighting import SPOTS, add_light, glow
 from flat.materials import MATERIALS
+from flat.pieces import built_in
 from flat.placing import FOCUS
 from flat.stairs import STAIRS, WAIST
 
 
+@built_in()
 def stairs(room):
     x0, x1, x2, x3 = STAIRS.x
     landing, back = (STAIRS.y[0] + STAIRS.y[1]) / 2, STAIRS.y[3]

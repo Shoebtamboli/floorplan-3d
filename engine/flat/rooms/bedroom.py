@@ -7,6 +7,7 @@ from flat.furniture.decor import globe, picture
 from flat.furniture.extras import bench
 from flat.furniture.media import television
 from flat.lighting import soffit
+from flat.pieces import piece
 from flat.placing import (
     FOCUS,
     OPPOSITE,
@@ -244,7 +245,8 @@ def place_rug(room, at, face, width, closet_rect):
     if closet_rect and overlaps(rug, closet_rect):
         rug = cut_away(rug, closet_rect)
     if min(rug[2] - rug[0], rug[3] - rug[1]) > 1:
-        plan_box("rug", *rug, 0.004, 0.020, "rugc")
+        with piece("Rug"):
+            plan_box("rug", *rug, 0.004, 0.020, "rugc")
 
 
 def place_television(room, bed_at, bed_face):

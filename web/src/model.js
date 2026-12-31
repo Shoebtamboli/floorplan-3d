@@ -9,7 +9,7 @@ import { POLISHED, withoutReflection } from './floor-reflection.js'
 import { buildLift } from './lift.js'
 import { materialFor, modelMaterial } from './materials.js'
 import { movables, openOrShut } from './movables.js'
-import { outside } from './outside.js'
+import './outside.js'
 import {
   CENTER_X,
   CENTER_Y,
@@ -29,6 +29,7 @@ import {
 } from './setup.js'
 import { coastPicture, switchTelevision } from './television.js'
 import { allTexturesLoaded } from './textures.js'
+import { bytesOfText, unpackModel } from './unpack.js'
 
 export async function loadModel() {
   for (const model of packed.models || [{ glb: packed.glb, floor: 0, prefix: '', openers: 0 }])
@@ -39,19 +40,16 @@ export async function loadModel() {
   await allTexturesLoaded()
 }
 
-/** The model is packed into the page as text, or lies next to it as a file, packed with gzip or not. */
+/** The model is packed into the page as text, or lies next to it as a file. */
 async function bytesOf(glb) {
-  if (!glb.includes('.')) return Uint8Array.from(atob(glb), (character) => character.charCodeAt(0)).buffer
+  if (!glb.includes('.')) return unpackModel(bytesOfText(glb))
   const answer = await fetch(glb)
   if (!answer.ok) throw new Error(`${glb}: ${answer.status}`)
-  const bytes = await answer.arrayBuffer()
-  const [first, second] = new Uint8Array(bytes)
-  if (first !== 0x1f || second !== 0x8b) return bytes // some hosts unpack it on the way
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  return unpackModel(new Uint8Array(await answer.arrayBuffer()))
 }
 
 /**
- * Every mesh of one floor as { kind, room, index, name, geometry, material, floor }, in plan coordinates.
+ * Every mesh of one floor as { kind, room, index, isLoose, name, geometry, material, floor }, in plan coordinates.
  * Upper floors: their rooms carry a prefix and their cupboard doors are counted on from the floors below.
  */
 async function readParts({ glb, floor, prefix, openers }) {
@@ -68,11 +66,12 @@ async function readParts({ glb, floor, prefix, openers }) {
     const [kind, ownRoom, ownIndex] = model.parser.json.nodes[nodes].name.split('|')
     const room = ownRoom && prefix + ownRoom
     const index = kind === 'part' ? Number(ownIndex) + openers : ownIndex
+    const isLoose = kind === 'model' || kind === 'part' || ownIndex === 'loose' // it goes when the rooms are emptied
     let name = object.material.name.replace(/^m:/, '').replace(/\.\d+$/, '')
     if (name.startsWith('glow ')) name = name.replace(/^glow \S+ /, (start) => start + prefix)
     const geometry = object.geometry.applyMatrix4(object.matrixWorld)
     geometry.translate(0, floors[floor].level, 0)
-    parts.push({ kind, room, index, name, geometry, material: object.material, floor: floors[floor] })
+    parts.push({ kind, room, index, isLoose, name, geometry, material: object.material, floor: floors[floor] })
   })
   return parts
 }
@@ -105,35 +104,21 @@ function addLid() {
   }
 }
 
-function makeMesh({ kind, room, name, geometry }, material) {
+function makeMesh({ kind, room, name, isLoose, geometry }, material) {
   const mesh = new THREE.Mesh(geometry, material)
-  mesh.userData = { kind, room, name }
+  mesh.userData = { kind, room, name, isLoose }
   return mesh
 }
 
 // ---------------------------------------------------------------- the kinds that need special care
 
 const addPart = {
-  city: addCity,
+  city: () => {}, // only for Blender's own pictures and its light; the page builds a town, see town.js
   mass: addSurroundingBlock,
   door: addDoor,
   part: addCupboardDoor,
   mirror: addMirror,
   switch: addSwitch,
-}
-
-/** One quarter of the town, turned around the flat four times. */
-function addCity(part) {
-  if (packed.house) return // a house shows its own street
-  const material = part.name === 'trees' ? outside.treeMaterial : outside.cityMaterial
-  const up = new THREE.Vector3(0, 1, 0)
-  const center = new THREE.Vector3(CENTER_X, 0, CENTER_Y)
-  for (let i = 0; i < 4; i++) {
-    const quarter = makeMesh(part, material)
-    quarter.rotation.y = (i * Math.PI) / 2
-    quarter.position.copy(center).applyAxisAngle(up, quarter.rotation.y).multiplyScalar(-1).add(center)
-    outside.group.add(quarter)
-  }
 }
 
 /** The rest of the building is never seen, but it keeps the sun out. */

@@ -9,7 +9,7 @@ import { POLISHED, reflection } from './floor-reflection.js'
 import { openness } from './movables.js'
 import { probeFor } from './probe.js'
 import { LAMP_COLOUR, floorOf, floors, level, packed, plan, surroundings } from './setup.js'
-import { lightMaps } from './textures.js'
+import { emptyMaps, lightMaps } from './textures.js'
 
 const NO_LIGHT = { night: [0.02, 0.03, 0.06], own: [0, 0, 0], day: [0.1, 0.11, 0.12], nb: [] }
 
@@ -126,6 +126,8 @@ const upToSix = (values) => ({ value: Array.from({ length: 6 }, (_, i) => values
 
 const isOutside = (room) => plan.types[room] === 'terrace'
 
+const mapsOf = (room, isBaked) => (isBaked === 'empty' ? emptyMaps : lightMaps)[room]
+
 /** The figures of one room go in as values, not as code: then all rooms share a few shaders. */
 function roomValues(room, neighbours, isBaked) {
   const values = {
@@ -139,10 +141,10 @@ function roomValues(room, neighbours, isBaked) {
     values[`neighbourLevel${i}`] = neighbour ? lightFrom(neighbour, room) : { value: 0 }
   })
   if (isBaked) {
-    const peaks = packed.max[room]
+    const peaks = (isBaked === 'empty' ? packed.empty : packed).max[room]
     values.mapPeaks = vector([peaks.night, peaks.day, peaks.own])
     values.neighbourPeaks = upToSix(peaks.nb)
-    lightMaps[room].slice(1).forEach((map, i) => (values[`roomMap${i}`] = { value: map }))
+    mapsOf(room, isBaked).slice(1).forEach((map, i) => (values[`roomMap${i}`] = { value: map }))
   } else {
     const average = averageLight[room] || NO_LIGHT
     values.averageNight = vector(average.night)
@@ -169,8 +171,8 @@ export function lightLike(room, material, isBaked) {
   }
   const probeOn = probeFor(room, material)
   if (probeOn) values.probeOn = probeOn
-  const maps = isBaked ? lightMaps[room].length - 1 : 0
-  if (isBaked) material.lightMap = lightMaps[room][0]
+  const maps = isBaked ? mapsOf(room, isBaked).length - 1 : 0
+  if (isBaked) material.lightMap = mapsOf(room, isBaked)[0]
   material.envMap = surroundings
   material.dithering = true
   material.shadowSide = THREE.DoubleSide
@@ -191,6 +193,12 @@ export function lightLike(room, material, isBaked) {
         ${polish ? reflectedRoom(polish) : ''}
         ${isOutside(room) ? `reflectedLight.directDiffuse *= ${number(OUTSIDE)}; reflectedLight.directSpecular *= ${number(OUTSIDE)};` : ''}`,
       )
+    if (isSheer) // thin where you look straight through a fold, thick along its side
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `diffuseColor.a = 1. - pow(.52, 1. / max(abs(dot(normal, normalize(vViewPosition))), .12));
+        #include <opaque_fragment>`,
+      )
     if (polish)
       shader.vertexShader =
         'uniform mat4 reflectionMatrix;\nvarying vec4 reflectedAt;\n' +
@@ -201,6 +209,6 @@ export function lightLike(room, material, isBaked) {
         )
   }
   const polishKey = polish ? `${polish.strength}/${polish.blur}` : ''
-  material.customProgramCacheKey = () => [neighbours.length, isBaked, polishKey, isSheer, isOutside(room), Boolean(probeOn)].join()
+  material.customProgramCacheKey = () => [neighbours.length, Boolean(isBaked), polishKey, isSheer, isOutside(room), Boolean(probeOn)].join()
   return material
 }

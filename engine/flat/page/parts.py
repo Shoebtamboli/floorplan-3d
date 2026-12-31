@@ -11,6 +11,7 @@ from mathutils import Vector
 from flat.boxes import plan_box
 from flat.furniture.openers import OPENERS
 from flat.materials import MATERIALS, plain
+from flat.pieces import LOOSE
 from flat.placing import contains
 from flat.project import (
     CENTER_X,
@@ -103,6 +104,7 @@ class Parts:
         self.groups = {}  # name -> meshes
         self.colliders = solid_walls()  # plan rects you cannot walk through
         self.wall_count = len(self.colliders)
+        self.loose = []  # those of the colliders that go with the furniture
         self.colliders += [list(rail) for rail in RAILS]
         # the front door is the edge of the world
         self.colliders += [list(rect) for _, name, rect in OPENINGS if name in ENTRANCES]
@@ -147,7 +149,9 @@ def collect():
     parts = Parts()
     for thing, matrix, is_model in things:
         sort_one(parts, thing, matrix, is_model, depsgraph)
-    parts.colliders += [[round(v, 3) for v in rect] for rect in parts.cupboards.values()]
+    cupboards = [[round(v, 3) for v in rect] for rect in parts.cupboards.values()]
+    parts.colliders += cupboards
+    parts.loose += cupboards
     return parts
 
 
@@ -169,14 +173,21 @@ def sort_one(parts, thing, matrix, is_model, depsgraph):
         if in_the_way:
             slack = 0.28 if width > 1.1 else 0.05  # a turned lounge chair fills far less than its box
             parts.colliders.append([rect[0] + slack, rect[1] + slack, rect[2] - slack, rect[3] - slack])
+            parts.loose.append(parts.colliders[-1])
         return
+    is_loose = thing.name in LOOSE
     if in_the_way:
         parts.colliders.append(list(rect))
+        if is_loose:
+            parts.loose.append(parts.colliders[-1])
     if kind in ("wardrobe", "fridge", "leaf"):
         is_fridge = kind == "fridge" or (kind == "leaf" and ROOM_TYPE[room] == "kitchen")
         grow(parts.cupboards.setdefault((room, is_fridge), [9e9, 9e9, -9e9, -9e9]), rect)
 
     mesh = mesh_copy(thing, matrix, kind, depsgraph)
+    if is_loose:
+        attribute = mesh.data.attributes.new("loose", "INT", "FACE")
+        attribute.data.foreach_set("value", [1] * len(mesh.data.polygons))
     slot = thing.material_slots[0].material if thing.material_slots else None
     glassy = bool(slot) and slot.name.split(".")[0] in GLASSY
     if kind.startswith("door "):

@@ -7,6 +7,7 @@ import { EYE_HEIGHT, camera, floors, mirrors, packed, polishedFloors, renderer, 
 
 export const POLISHED = {
   floor: { strength: 0.85, blur: 0.8 },
+  marble: { strength: 0.9, blur: 0.6 },
   terrazzo: { strength: 0.6, blur: 1.5 },
   wood: { strength: 0.5, blur: 2.1 },
 }

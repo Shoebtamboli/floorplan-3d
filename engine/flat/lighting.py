@@ -8,6 +8,7 @@ import bkit as K
 
 from flat.boxes import plan_box
 from flat.materials import MATERIALS, plain
+from flat.pieces import built_in
 from flat.project import BEAMS, CEILING, CEILING_PARTS, MAIN_RECT, PLAN, ROOM_TOP, ROOMS, has_roof, scene
 
 BELOW = PLAN.get("lamps_below", {})  # {room of the floor below: {"rooms": [...], "lamps": [[kind, x, y, z, watts]]}}
@@ -59,6 +60,7 @@ def downlights(room, pts, w=26):
 SPOTS = {}
 
 
+@built_in()
 def soffit(room, r, band=0.42, dz=0.20, w=9, sides="NESW"):
     """A dropped border with light hidden on its shelf, washing the ceiling."""
     SOFFITS.setdefault(room, []).append(r)

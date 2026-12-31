@@ -23,6 +23,7 @@ from flat.furniture.kitchen import (
     soap,
     socket,
 )
+from flat.pieces import built_in, piece
 from flat.placing import FOCUS, OPPOSITE, TAKEN, door_dist, find_place, fits, note, reserve, wall_runs
 from flat.project import MAIN_RECT
 
@@ -244,6 +245,7 @@ def place_sink(side, corner, cut):
     return middle
 
 
+@built_in()
 def place_shelves(side):
     """Two open shelves on either side of the hood, with vases."""
     for left, right in ((side.left + 0.02, -HOB_HALF), (HOB_HALF, side.right - 0.02)):
@@ -317,4 +319,5 @@ def place_mat(room, side, sink, has_corner):
         return
     mat = list(footprint(side.at, side.face, 0.78, 1.35, sink - 0.6, sink + 0.6))
     mat[0] = max(mat[0], x0 + (0.7 if faces_y and has_corner else 0))
-    plan_box("rug", *mat, 0.004, 0.016, "jute")
+    with piece("Mat"):
+        plan_box("rug", *mat, 0.004, 0.016, "jute")

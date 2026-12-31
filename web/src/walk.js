@@ -1,6 +1,6 @@
 // Your body in the flat: where you stand, what stops you, where you land.
 import { setMode } from './above.js'
-import { blocksAt, floorAt, floorNear, inStairs, isBelow, wallsAt } from './floors.js'
+import { blocksAt, floorAt, floorNear, inInnerStairs, inStairs, isBelow, wallsAt } from './floors.js'
 import { awayFromDoor, movables } from './movables.js'
 import { BODY_RADIUS, EYE_HEIGHT, WALKING_SPEED, camera, floorOf, plan, redraw, state } from './setup.js'
 
@@ -18,7 +18,11 @@ export const roomAt = (x, y, z = me.z) =>
 
 /** The room you are in. The staircase runs through all floors; below them there is nothing else. */
 export const roomHere = () =>
-  inStairs(me.x, me.y) ? plan.stairs.room : isBelow(me.z) ? undefined : roomAt(me.x, me.y)
+  inStairs(me.x, me.y)
+    ? plan.stairs.room
+    : isBelow(me.z)
+      ? undefined
+      : inInnerStairs(me.x, me.y, me.z) || roomAt(me.x, me.y)
 
 /** You land at the start spot of the room, looking at its best side. */
 export const goTo = (room) => landAt(plan.start[room], floorOf[room].level)

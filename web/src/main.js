@@ -2,16 +2,21 @@
 import * as THREE from 'three'
 import { placeLabels, setMode } from './above.js'
 import { build, finishBuild, isBuilding, startBuild } from './build.js'
-import { momentNow, playDay, setTime, wantedExposure } from './clock.js'
+import { moment, momentNow, playDay, setTime, wantedExposure } from './clock.js'
 import { day } from './daylight.js'
 import { drawReflection, reflectionTarget } from './floor-reflection.js'
 import { floorNear, inStairs, isBelow, isUnderSky } from './floors.js'
 import { compileHouse, drawHouse, flyOn, heading, house, loadHouse, parts, view } from './house/house.js'
+import { arrive, sayReady } from './in-tower.js'
 import { fitWindow } from './input.js'
 import { lift } from './lift-place.js'
 import { moveLift, sendLift } from './lift.js'
 import { updateNeighbourLight } from './light.js'
+import { closeCards } from './cards.js'
+import { measure, placeSizes } from './measure.js'
 import { loadModel } from './model.js'
+import { setEmpty } from './finishes.js'
+import { endOpening, isOpening, opening, startOpening } from './opening.js'
 import { doorBetween, movables, moveMovables, openOrShut, openness, placeMovable } from './movables.js'
 import { flipSwitch, roomRows, showFloor, showSwitches } from './panel.js'
 import {
@@ -21,6 +26,7 @@ import {
   ceilings,
   floorOf,
   floors,
+  hourAsked,
   isOn,
   lamps,
   level,
@@ -32,9 +38,13 @@ import {
   state,
   surroundingBlocks,
   televisions,
+  towerOfFlat,
 } from './setup.js'
 import { updateProbes } from './probe.js'
+import { riseSet } from './sun.mjs'
 import { switchTelevision } from './television.js'
+import { loadPlot } from './tower/model.js'
+import { GROUND, clock as traffic, moveTown } from './town.js'
 import { isTouring, startTour, stopTour, tour } from './tour.js'
 import { goTo, isFree, landAt, me, roomAt, roomHere, step, walk } from './walk.js'
 
@@ -44,15 +54,20 @@ function tick(seconds) {
   const isWalking = state.mode === 'walk'
   tour(seconds)
   build(seconds)
-  if (isWalking) {
+  opening(seconds)
+  arrive(seconds)
+  if (isWalking && !isOpening()) {
     walk(seconds)
     noticeRoom()
   }
+  if (state.mode === 'outside' && /measuring|finishing/.test(document.body.className)) closeCards()
+  measure(seconds)
   moveLift(seconds)
   flyOn(seconds)
   easeLamps(seconds)
   moveMovables(seconds, isWalking ? me : null)
   playDay(seconds)
+  moveTown(seconds)
   adjustEyes(seconds)
   if (state.framesToDraw > 0) {
     state.framesToDraw--
@@ -84,6 +99,7 @@ function easeLamps(seconds) {
 }
 
 function adjustEyes(seconds) {
+  if (isOpening()) return
   const missing = wantedExposure() - state.exposure
   if (Math.abs(missing) <= 0.004) return
   state.exposure += missing * Math.min(1, seconds * 3.2)
@@ -123,7 +139,8 @@ function draw() {
   renderer.toneMappingExposure = state.exposure
   renderer.render(scene, camera)
   renderer.getContext().depthRange(0, 1)
-  if (state.mode === 'top' && !isBuilding()) placeLabels()
+  if (state.mode === 'top' && !isBuilding() && !isOpening()) placeLabels()
+  placeSizes()
 }
 
 let hiddenRooms = [] // what was taken away
@@ -154,9 +171,11 @@ const canSeeInto = (room) =>
 // ---------------------------------------------------------------- start
 
 async function start() {
-  await Promise.all([loadModel(), loadHouse()])
+  await Promise.all([loadModel(), loadHouse(), loadPlot()])
   fitWindow()
-  setTime({ ...momentNow(), hour: 16.5 })
+  const today = momentNow()
+  const [, sunset] = riseSet(today.year, today.month, today.day)
+  setTime({ ...today, hour: hourAsked ?? (house ? 16.5 : sunset) }) // the street lamps come on, the sky is still bright
   goTo(plan.entry)
   state.room = plan.entry
   state.exposure = wantedExposure()
@@ -164,14 +183,33 @@ async function start() {
   showSwitches()
   await prepareShaders()
   if (house) setUpWaysIn()
+  startOpening()
   tick(0)
   document.body.classList.add('ready')
+  sayReady()
 
   let last = 0
   renderer.setAnimationLoop((time) => {
+    keepUp(time - last)
     tick(Math.min(0.05, (time - last) / 1000 || 0))
     last = time
   })
+}
+
+let drawn = 0
+let late = 0
+/** A phone that cannot draw 28 pictures a second gets fewer pixels, a step at a time. */
+function keepUp(milliseconds) {
+  if (!state.framesToDraw || milliseconds > 250) return // nothing moved, or the page was out of sight
+  drawn++
+  if (milliseconds > 36) late++
+  if (drawn < 40) return
+  const pixels = renderer.getPixelRatio()
+  if (late > 24 && pixels > 0.8) {
+    renderer.setPixelRatio(pixels * 0.8)
+    fitWindow()
+  }
+  drawn = late = 0
 }
 
 /** A house is first seen from outside; you go in from the parking. */
@@ -199,7 +237,11 @@ $('#tour').onclick = () => {
   startTour({ again: isOutside })
 }
 
-$('#build').onclick = () => (isBuilding() ? finishBuild() : startBuild())
+$('#build').onclick = async () => {
+  closeCards()
+  if (state.isEmpty) await setEmpty(false) // the film brings the furniture
+  return isBuilding() ? finishBuild() : startBuild()
+}
 
 function shutAtOnce(id) {
   openOrShut(id, false)
@@ -228,7 +270,10 @@ window.flat = {
   flipSwitch,
   floorOf,
   goTo,
+  ground: GROUND,
+  tower: towerOfFlat,
   heading,
+  hour: () => moment.hour,
   house: parts,
   isFree,
   isOn,
@@ -236,10 +281,12 @@ window.flat = {
   me,
   movables,
   openOrShut,
+  opening: { start: startOpening, end: endOpening, isOpening },
   openness,
   renderer,
   roomAt,
   sendLift,
+  setEmpty,
   setMode,
   setTime,
   state,
@@ -247,6 +294,7 @@ window.flat = {
   switchTelevision,
   televisions,
   tick,
+  traffic,
   view,
 }
 

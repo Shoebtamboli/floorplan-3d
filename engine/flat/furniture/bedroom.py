@@ -1,8 +1,11 @@
 """Bed, nightstands and wardrobe."""
 
+from contextlib import nullcontext
+
 from flat.boxes import DIRECTION, point_at, soft_edge, wall_box
 from flat.furniture.decor import reading_lamp
 from flat.furniture.openers import OPENERS, mark_part
+from flat.pieces import piece
 from flat.shapes import cloth, cushion, disc, lathe
 
 GAP = 0.10  # between the wall and the mattress, for the headboard
@@ -12,8 +15,9 @@ CLOTHES = ["blue", "cream", "burg", "grey", "mustard", "taupe", "linen", "brown"
 def nightstand(room, at, face, along, with_lamp):
     x, y = point_at(at, face, 0.24, along)
     profile = [(0.185, 0.0), (0.185, 0.03), (0.205, 0.035), (0.205, 0.44), (0.185, 0.445)]
-    lathe("nightstand", x, y, profile, "flute")
-    disc("nightstand", x, y, 0.215, 0.445, 0.468, "trav")
+    with piece("Bedside table"):
+        lathe("nightstand", x, y, profile, "flute")
+        disc("nightstand", x, y, 0.215, 0.445, 0.468, "trav")
     if with_lamp:
         reading_lamp(room, x, y, 0.468)
 
@@ -34,27 +38,29 @@ def bed(
 ):
     """`at` is the wall behind the headboard. kind: channel, cane or wide. pillows: two fabrics."""
     half, middle = width / 2, (GAP + length) / 2
-    wall_box(
-        "bed", at, face, GAP + 0.02, length - 0.04, -half + 0.05, half - 0.05, 0.0, 0.07, "black", bevel=0
-    )
-    base, mattress = (width + 0.06, length - GAP, 0.26), (width - 0.02, length - GAP - 0.04, 0.24)
-    cushion("bed", at, face, middle, 0, 0.20, base, head, 0.05, 0.0, wob=0.002)
-    cushion("mattress", at, face, middle, 0, 0.44, mattress, "linen", 0.06, 0.01)
-    headboard(at, face, width, head, kind)
-
-    seed = len(room)
-    cloth("duvet", at, face, 0.78, length - 0.02, half - 0.02, 0.585, 0.27, cover, seed=seed)
-    cushion("duvet", at, face, 0.82, 0, 0.605, (width + 0.05, 0.30, 0.055), "linen", 0.026, 0.004)
-    cloth("throw", at, face, length - 0.66, length, half, 0.585, 0.19, throw, lift=0.018, seed=seed, nv=22)
-    for side in (-1, 1):
-        size, along = (width * 0.44, 0.17, 0.44), side * width * 0.245
-        cushion("pillow", at, face, GAP + 0.20, along, 0.72, size, "linen", 0.075, 0.03, tilt=0.42, ears=0.05)
-        size, along = (width * 0.40, 0.15, 0.40), side * width * 0.235
-        cushion(
-            "pillow", at, face, GAP + 0.36, along, 0.70, size, pillows[0], 0.07, 0.03, tilt=0.52, ears=0.06
+    with piece("Bed", without=("duvet", "throw")):
+        wall_box(
+            "bed", at, face, GAP + 0.02, length - 0.04, -half + 0.05, half - 0.05, 0.0, 0.07, "black", bevel=0
         )
-    size = (0.52, 0.12, 0.27)
-    cushion("pillow", at, face, GAP + 0.50, 0, 0.66, size, pillows[1], 0.055, 0.03, tilt=0.55, ears=0.06)
+        base, mattress = (width + 0.06, length - GAP, 0.26), (width - 0.02, length - GAP - 0.04, 0.24)
+        cushion("bed", at, face, middle, 0, 0.20, base, head, 0.05, 0.0, wob=0.002)
+        cushion("mattress", at, face, middle, 0, 0.44, mattress, "linen", 0.06, 0.01)
+        with piece("Headboard") if kind == "wide" else nullcontext():  # it reaches behind the nightstands
+            headboard(at, face, width, head, kind)
+
+        seed = len(room)
+        cloth("duvet", at, face, 0.78, length - 0.02, half - 0.02, 0.585, 0.27, cover, seed=seed)
+        cushion("duvet", at, face, 0.82, 0, 0.605, (width + 0.05, 0.30, 0.055), "linen", 0.026, 0.004)
+        cloth("throw", at, face, length - 0.66, length, half, 0.585, 0.19, throw, lift=0.018, seed=seed, nv=22)
+        for side in (-1, 1):
+            size, along = (width * 0.44, 0.17, 0.44), side * width * 0.245
+            cushion("pillow", at, face, GAP + 0.20, along, 0.72, size, "linen", 0.075, 0.03, tilt=0.42, ears=0.05)
+            size, along = (width * 0.40, 0.15, 0.40), side * width * 0.235
+            cushion(
+                "pillow", at, face, GAP + 0.36, along, 0.70, size, pillows[0], 0.07, 0.03, tilt=0.52, ears=0.06
+            )
+        size = (0.52, 0.12, 0.27)
+        cushion("pillow", at, face, GAP + 0.50, 0, 0.66, size, pillows[1], 0.055, 0.03, tilt=0.55, ears=0.06)
     for side in (-1, 1):
         nightstand(room, at, face, side * (half + standoff), lamps)
 
@@ -98,6 +104,7 @@ def headboard(at, face, width, fabric_, kind):
                 )
 
 
+@piece("Wardrobe")
 def wardrobe(at, face, length, depth, n, h=2.4, room="", slide=False, mat="oak", pull="steel"):
     """n doors that open on a click, with clothes and shelves behind them."""
     half, inner = length / 2, depth - 0.10

@@ -13,6 +13,7 @@ import {
   EYE_HEIGHT,
   HALF_DEPTH,
   HALF_WIDTH,
+  PAPER,
   camera,
   ceilings,
   flatGroup,
@@ -26,6 +27,7 @@ import {
   scene,
   state,
   surroundingBlocks,
+  walkingLens,
 } from './setup.js'
 import { goTo } from './walk.js'
 
@@ -33,7 +35,6 @@ const LOW = 1.1 // the walls stop here until the furniture stands
 const LAND = 0.55 // seconds for a thing to land
 const FLY = 3.2 // seconds to fly inside
 
-const PAPER = new THREE.Color('#f3ede2') // as in plan-drawing.js
 const button = $('#build')
 const caption = $('#story')
 const wallTop = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e4)
@@ -336,7 +337,7 @@ function fly(share) {
       fromTurn: camera.quaternion.clone(),
       endTurn: new THREE.Quaternion().setFromEuler(turn),
       fromLens: camera.fov,
-      endLens: innerWidth < innerHeight ? 78 : 64,
+      endLens: walkingLens(),
     }
     // a ceiling only shows from below, so it may come back now
     for (const mesh of [...ceilings, ...surroundingBlocks]) mesh.visible = true

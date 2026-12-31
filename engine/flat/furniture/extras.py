@@ -7,7 +7,16 @@ import bkit as K
 from flat.boxes import DIRECTION, point_at, soft_edge, wall_box
 from flat.lighting import add_light, glow
 from flat.materials import MATERIALS
+from flat.pieces import built_in, piece
 from flat.shapes import cushion, disc, lathe
+
+
+def tray(x, y, z):
+    """A round brass tray with a candle and a cup."""
+    lathe("tray", x, y, [(0.13, z), (0.148, z + 0.004), (0.152, z + 0.018), (0.147, z + 0.018), (0.142, z + 0.007), (0.02, z + 0.006)], "brass", 48)
+    lathe("candle", x - 0.055, y - 0.03, [(0.036, z + 0.006), (0.038, z + 0.01), (0.038, z + 0.085), (0.034, z + 0.085), (0.033, z + 0.07), (0.004, z + 0.07)], "chalk", 32)
+    K.cyl("candle", x - 0.055, -(y - 0.03), 0.0015, z + 0.068, z + 0.082, MATERIALS["iron"], verts=6, bevel=0)
+    lathe("cup", x + 0.05, y + 0.04, [(0.022, z + 0.006), (0.034, z + 0.02), (0.038, z + 0.06), (0.035, z + 0.06), (0.031, z + 0.022), (0.004, z + 0.016)], "clayp", 32)
 
 
 def bowl(x, y, z, material="clayp"):
@@ -47,6 +56,7 @@ def brass_bowl(x, y, z):
     lathe("bowl", x, y, [(r, z + dz) for r, dz in profile], "brass")
 
 
+@piece("Floor lamp")
 def floor_lamp(room, x, y):
     disc("lamp", x, y, 0.14, 0, 0.025, "brass", 0.006)
     K.cyl("lamp", x, -y, 0.011, 0.02, 1.42, MATERIALS["brass"], bevel=0)
@@ -54,6 +64,7 @@ def floor_lamp(room, x, y):
     add_light(room, "POINT", (x, y, 1.70), 12, size=0.06)
 
 
+@piece("Bench")
 def bench(at, face, fabric):
     wall_box("bench", at, face, 0.03, 0.36, -0.46, 0.46, 0.40, 0.45, "walnut")
     cushion("bench", at, face, 0.20, 0, 0.475, (0.90, 0.32, 0.07), fabric, 0.03, 0.01)
@@ -61,6 +72,7 @@ def bench(at, face, fabric):
         wall_box("bench", at, face, 0.06, 0.33, along - 0.02, along + 0.02, 0, 0.40, "walnut")
 
 
+@piece("Sideboard")
 def sideboard(at, face, width):
     doors = 3 if width > 1.3 else 2
     half, door = width / 2, width / doors
@@ -75,6 +87,7 @@ def sideboard(at, face, width):
         wall_box("leg", at, face, 0.05, 0.09, along - 0.02, along + 0.02, 0, 0.16, "brass", bevel=0)
 
 
+@piece("Shoe cabinet")
 def shoe_cabinet(at, face, width):
     doors, half = round(width / 0.38), width / 2
     wall_box("shoe", at, face, 0, 0.34, -half, half, 0.08, 0.90, "walnut", bevel=0.004)
@@ -103,6 +116,7 @@ def towels(at, face):
     wall_box("towel", at, face, 0.03, 0.075, 0.14, 0.24, 0.90, 1.22, "terra", **soft_edge(0.012))
 
 
+@piece("Washing machine")
 def washing_machine(at, face):
     wall_box("washer", at, face, 0.02, 0.60, -0.30, 0.30, -0.02, 0.85, "ceramic", bevel=0.02)
     x, y = point_at(at, face, 0.60, 0)
@@ -112,6 +126,8 @@ def washing_machine(at, face):
     door.location.z = 0.45
 
 
+@built_in()
+@piece("Wall cupboard")
 def wall_unit(room, at, face, left, right):
     """A kitchen wall cupboard with a strip of light underneath."""
     length = right - left

@@ -70,6 +70,14 @@ the top left inner corner). Set `FOCUS[room] = (x, y)` for what you look at on l
 for ceiling spots. Colours are in `engine/flat/materials.py`, with the same names in `LOOK` in
 `web/src/materials.js`: change both.
 
+The ready-made furniture has names and sizes for "Measurements" on the page. Give your own pieces a name too, or the page
+does not count them:
+
+```python
+with piece("Bookshelf"):
+    wall_box("shelf", (0, 1.2), "E", 0, .30, -.45, .45, 0, 2.0, "walnut")
+```
+
 **Show the owner the sheet and ask what to change before the light is calculated.**
 
 ## 3. Calculate the light
@@ -92,7 +100,7 @@ FLAT=<folder> bash $SKILL/web/check.sh
 ```
 
 `check.sh` must say `pass:true` on every line and `page errors: none`. It clicks every switch, door, cupboard and TV,
-tries keyboard, mouse and joystick, lets the walkthrough button walk to every room, plays "Watch it build" to the end,
+tries keyboard, mouse and joystick, lets the walkthrough button walk to every room, plays "Watch it build" to the end, measures every room and clicks its furniture, watches the traffic outside, plays the opening and skips it, tries every finish and empties the rooms,
 pushes against every wall, and checks dusk, sun direction, the view from above and a phone-sized window, in a hidden
 Chrome, never in the owner's own tab. Then look at `shots/night.png`, `day.png` and `top.png` yourself. After a change
 to the page only, `web/rebuild.py` replaces `pack.py`. Open `flat.html` for the owner and say what was tested and what
@@ -130,6 +138,10 @@ house disagree with each other. Written sizes win over drawn lines; say which sh
 home: names, addresses and the architect's sheets stay out of the page and out of anything public.
 Ask for the sizes of a real lift: it needs a pit and headroom, and the plan does not show whether they are there.
 
+## A whole building
+
+A tower seen from outside, whose floors light up when you point at them: `references/tower.md`. Read it before you start one.
+
 ## What went wrong before
 
 - **Doors and furniture.** A door that stands open is an obstacle. The first 2 BHK had 26 cm between the open bedroom
@@ -159,6 +171,31 @@ Ask for the sizes of a real lift: it needs a pit and headroom, and the plan does
   left lying about make it real; they are in `engine/flat/furniture/kitchen.py`. Small or shiny pieces are called `detail`:
   they take the average light of the room, because tiny pieces in the light map come out as patches.
 - **Steel needs a room to reflect.** `web/src/probe.js` photographs the kitchen from its middle for its metal.
+- **"Measurements" come from the finished shapes**, not from the plan: `engine/flat/pieces.py` measures what was made inside
+  `piece(...)` and `scene.json` keeps it as `pieces`; without it the button stays away. A flat from before: run
+  `export.py -- --nobake 1` in a copy of its folder. If only `pieces` is new in that `scene.json`, the light still belongs to the
+  model: copy the file over and pack. Curtains, lamps on tables and pictures are not counted. Say that these are the sizes of
+  the furniture shown, not of a product.
+- **A new finish needs no new light.** The maps hold light without colour: add a look to `LOOK` in `web/src/materials.js` and an
+  entry to `CHOICES` in `finishes.js`. A shiny floor also needs a line in `POLISHED`.
+- **An empty room does need its own light**: hide the sofa and its shadow stays, and the wall behind a panel is black. All that
+  `furnish` makes is loose and goes; what is built in is made under `built_in()` (`engine/flat/pieces.py`): kitchen platform, hob,
+  chimney, wall cupboards, bathroom, lowered ceilings. In an own layout: `with built_in(): wall_box(...)`. `export.py` calculates
+  the empty flat after the full one, as `<room>__empty-<lamp>` in `raw/`; `--empty 0` leaves it out, then the button stays away.
+  For a 2 BHK it took 8 minutes on an M-series Mac and added 2 to 4 MB. A bare wall shows every blotch: `pack.py` smooths these
+  maps more and stores them finer.
+- **The opening** (`web/src/opening.js`) needs no extra data. It ends well back in the living or dining room before the widest
+  window; a kitchen that is open to them does not count, there you would look past a wall. From far above the plan is seen with
+  a lens of 8 degrees, so it lies flat, and the camera's near plane moves with it, or far surfaces flicker. You go straight down
+  over the spot, so no wall is in the way; the ceiling comes back only when you are below its border. Look at a new flat's
+  opening in steps of a tenth of a second between 5 and 7 seconds.
+- **The view outside is made by the page** (`web/src/town.js`), from numbers, for every flat; a house keeps its own street. It
+  lies below the side `faces` is about. Nobody lives there: say that it is an invented town, not the real surroundings.
+  Everything moves in the shaders from one clock, which only runs while a window is in sight. Two streets on one level must not
+  cross where you see it, or cars drive through each other: that is why the big road is a flyover.
+- **Flat boxes with a window grid look like a toy.** What helped, most first: shadows of the town on itself (a map of heights,
+  searched towards the sun), glass that mirrors the sky, balconies, haze, water tanks, different paints, trunks under the trees.
+- **A sheer curtain drawn as solid cloth is a white board.** It is see-through, more so where you look straight through a fold.
 - **"Watch it build" needs no extra data.** `pieces.js` takes the model apart by what hangs together, `plan-drawing.js` cuts
   the walls at a height. Walls are known by their material (`paint`, `ext`, `btile`; their ends at openings are `upvc`).
 - **Black crumbs at edges**: fill the gaps between map islands before any filter.
