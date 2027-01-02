@@ -36,7 +36,7 @@ Or press **Start walkthrough** and be shown every room.
 
 | A whole house | Its stairs and lift | Its terrace |
 |---|---|---|
-| ![The house from outside](docs/house.jpg) | ![The stairs with the lift](docs/lift.jpg) | ![The terrace at night](docs/terrace.jpg) |
+| ![The house from outside](docs/house.jpg) | ![The stairs with the lift](docs/lift.jpg) | ![The terrace at sunset](docs/terrace.jpg) |
 
 The house is invented: `examples/house`.
 
