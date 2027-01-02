@@ -2,10 +2,10 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
-## Unreleased
+## 0.4.0 (2027-01-02)
 
 - **A new name:** floorplan-3d is now beforebricks. Install it again with `npx skills add Shoebtamboli/beforebricks` and remove
-  the old one, or your agent has both.
+  the old one, or your agent has both. The old links still work.
 
 ## 0.3.1 (2026-12-31)
 
