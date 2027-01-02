@@ -1,11 +1,11 @@
-# floorplan-3d
+# beforebricks
 
-[![Floor plan in, 3D home out: a flat from above, some rooms furnished, the others still a plan](docs/plan-to-home.jpg)](https://shoebtamboli.github.io/floorplan-3d/)
+[![Floor plan in, 3D home out: a flat from above, some rooms furnished, the others still a plan](docs/plan-to-home.jpg)](https://shoebtamboli.github.io/beforebricks/)
 
 Give your coding agent the floor plan of a flat or a whole house. Get back one HTML file you can walk through: every room furnished,
 every light switch working, the real sun of your city coming through the windows.
 
-**[Try it live](https://shoebtamboli.github.io/floorplan-3d/)**: walk through a 2, a 3 and a 4 BHK and a whole house, and look around
+**[Try it live](https://shoebtamboli.github.io/beforebricks/)**: walk through a 2, a 3 and a 4 BHK and a whole house, and look around
 an example building, in your browser, nothing to install.
 
 ![Watch it build: the walls rise out of the plan, the rooms are furnished one after the other, and you land inside](docs/build.gif)
@@ -61,7 +61,7 @@ You need [Blender 5+](https://www.blender.org/download/) with `blender` on your 
 Then one line, for Claude Code, Codex, Cursor and most other agents:
 
 ```bash
-npx skills add Shoebtamboli/floorplan-3d
+npx skills add Shoebtamboli/beforebricks
 ```
 
 It asks which of your agents should get the skill. The first time you use it, the agent checks what is still missing and asks
@@ -74,10 +74,10 @@ Poly Haven, kept in `~/.blueprint`. Later, `npx skills update` brings new versio
 Clone the repo into the skills folder of your agent, for Claude Code:
 
 ```bash
-git clone --depth 1 https://github.com/Shoebtamboli/floorplan-3d ~/.claude/skills/floorplan-3d
+git clone --depth 1 https://github.com/Shoebtamboli/beforebricks ~/.claude/skills/beforebricks
 ```
 
-For Codex use `~/.codex/skills/floorplan-3d`. For any other agent, clone it anywhere and tell the agent to read `SKILL.md`
+For Codex use `~/.codex/skills/beforebricks`. For any other agent, clone it anywhere and tell the agent to read `SKILL.md`
 in that folder and follow it. `bash setup.sh` in the folder says what is missing, `bash setup.sh --install` fetches it.
 
 </details>

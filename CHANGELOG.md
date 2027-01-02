@@ -2,6 +2,11 @@
 
 Versions count as major.minor.patch: something you rely on changed, something new, something fixed.
 
+## Unreleased
+
+- **A new name:** floorplan-3d is now beforebricks. Install it again with `npx skills add Shoebtamboli/beforebricks` and remove
+  the old one, or your agent has both.
+
 ## 0.3.1 (2026-12-31)
 
 - **An example building:** `examples/tower`, three invented towers with a garden and a pool.

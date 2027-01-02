@@ -1,14 +1,14 @@
 ---
-name: floorplan-3d
+name: beforebricks
 description: Turn the floor plan of a flat (2, 3 or 4 BHK) or of a whole house (several floors, stairs, lift, terrace, seen from outside too) into an interactive 3D walkthrough in the browser, a single HTML file you can walk through room by room, with a designer interior, working light switches, doors, wardrobes and TVs, a clock with the real sun for its city and direction, and a view from above. Use when someone gives a floor plan (picture, PDF, brochure page or room sizes) and wants to walk inside it, see it furnished in 3D, try the lights, or says "make a 3D walkthrough of my flat", "3D floor plan", "2BHK in 3D", "walk through my house", "bungalow in 3D". Not for films (use blueprint or blender-short-film) and not for sloped ceilings or curved walls.
 ---
 
-# floorplan-3d
+# beforebricks
 
 A floor plan goes in, one `flat.html` comes out. Blender builds the flat from `plan.json`, furnishes it by rule, and
 calculates the light of every switch separately; the page adds them up live, so any mix of switches is right.
 
-`SKILL` below is the folder this file is in; set it once per command (`SKILL=/path/to/floorplan-3d`). Work in a new project folder of the owner's, called `FLAT`; never write into `SKILL`.
+`SKILL` below is the folder this file is in; set it once per command (`SKILL=/path/to/beforebricks`). Work in a new project folder of the owner's, called `FLAT`; never write into `SKILL`.
 Everything runs on this computer. A floor plan is private: upload nothing, and do not put the building's name or
 address into `plan.json` (the city is enough).
 

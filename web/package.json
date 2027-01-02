@@ -1,5 +1,5 @@
 {
-  "name": "floorplan-3d-page",
+  "name": "beforebricks-page",
   "private": true,
   "description": "The walkthrough page: three.js, bundled by esbuild",
   "license": "MIT",

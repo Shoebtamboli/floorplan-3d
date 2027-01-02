@@ -5,7 +5,7 @@ import os
 import urllib.request
 
 ROOT = os.environ.get("BLUEPRINT_ASSETS", os.path.join(os.path.expanduser("~"), ".blueprint", "polyhaven"))
-UA = {"User-Agent": "floorplan-3d-skill"}
+UA = {"User-Agent": "beforebricks-skill"}
 MODELS = ["mid_century_lounge_chair", "potted_plant_01", "potted_plant_02", "potted_plant_04"]
 TEXTURES = [
     "marble_01",
